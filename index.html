@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Meg's training</title>
-<meta name="claude:search" content="A phone-friendly home workout tracker built around three sessions a week: push, pull and legs, using paralettes, resistance bands and dumbbells indoors, all indoors. Log sets, reps and weights, step up through easier-to-harder variations, use a rest timer and a quick 20-minute mode, and log daily steps against a 15,000 goal. Berry and blush colours with large tap targets, like a simple strength-training log app.">
+<meta name="claude:search" content="A phone-friendly home workout tracker built around three sessions a week: push, pull and legs, using paralettes and dumbbells indoors, all indoors. Log sets, reps and weights, step up through easier-to-harder variations, use a rest timer and a quick 20-minute mode, and log daily steps against a 15,000 goal. Berry and blush colours with large tap targets, like a simple strength-training log app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -99,7 +99,7 @@ push:{name:'Push',sub:'Chest, shoulders, triceps',ex:[
  {id:'tri',n:'Overhead triceps extension',s:2,r:[10,15],rest:60,kg:1,t:'One dumbbell in both hands. Elbows point forward and stay close to your head.'},
  {id:'deadbug',n:'Dead bug',s:2,r:[6,10],u:'reps / side',rest:45,t:'Press your lower back into the floor the whole time. Move slowly.'}]},
 pull:{name:'Pull',sub:'Back and biceps',ex:[
- {id:'pulldown',n:'Band lat pulldown',s:3,r:[10,15],rest:75,lv:['Light band','Medium band','Heavy band','Heavy band, 2s squeeze at the bottom'],t:'Band anchored high on a door (door anchor). Kneel facing it, pull elbows down to your sides, chest up.'},
+ {id:'bentrow',n:'Bent-over dumbbell row',s:3,r:[8,12],rest:90,kg:1,t:'Two dumbbells, hinge forward to about 45° with a flat back. Pull both elbows back past your ribs and squeeze.'},
  {id:'dbrow',n:'One-arm dumbbell row',s:3,r:[8,12],u:'reps / side',rest:75,kg:1,t:'Hand and knee on the sofa. Pull the dumbbell to your hip, not your chest.'},
  {id:'pullover',n:'Dumbbell pullover',s:3,r:[10,12],rest:75,kg:1,t:'Lie on the floor, one dumbbell in both hands over your chest. Lower it behind your head with slightly bent arms, then pull back over.'},
  {id:'reardelt',n:'Rear-delt fly',s:3,r:[12,15],rest:60,kg:1,t:'Hinge forward with a flat back. Arms wide, squeeze between the shoulder blades.'},
@@ -123,7 +123,7 @@ const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const monday=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-(x.getDay()+6)%7);return x};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-const OLD=[{id:'pullup',n:'Pull-up',s:3,r:[3,8],rest:120,lv:['Scapular pull-up','Negative pull-up','Band-assisted pull-up','Pull-up','Paused pull-up'],t:''},{id:'ringrow',n:'Row (rings or band)',s:3,r:[8,12],rest:75,lv:['Band row','Ring row, upright','Ring row, horizontal','Ring row, feet raised'],t:''},{id:'kneeraise',n:'Knee raise',s:2,r:[6,12],rest:60,lv:['Lying leg raise','Hanging knee raise','Hanging leg raise'],t:''}];
+const OLD=[{id:'pulldown',n:'Band lat pulldown',s:3,r:[10,15],rest:75,lv:['Light band','Medium band','Heavy band','Heavy band, squeeze'],t:''},{id:'pullup',n:'Pull-up',s:3,r:[3,8],rest:120,lv:['Scapular pull-up','Negative pull-up','Band-assisted pull-up','Pull-up','Paused pull-up'],t:''},{id:'ringrow',n:'Row (rings or band)',s:3,r:[8,12],rest:75,lv:['Band row','Ring row, upright','Ring row, horizontal','Ring row, feet raised'],t:''},{id:'kneeraise',n:'Knee raise',s:2,r:[6,12],rest:60,lv:['Lying leg raise','Hanging knee raise','Hanging leg raise'],t:''}];
 const exDef=id=>{for(const k of ORDER){const e=D[k].ex.find(x=>x.id===id);if(e)return e}return OLD.find(x=>x.id===id)||{id,n:id,s:3,r:[8,12],rest:60,t:''}};
 const app=$('app');
 let view=S.active?'work':'home',armed=null;
