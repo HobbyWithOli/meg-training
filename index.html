@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Meg's training</title>
-<meta name="claude:search" content="A phone-friendly home fitness tracker: three indoor workouts a week (push, pull, legs) with warm-up stretches, set and weight logging, progressions and a rest timer. Also logs pilates twice a week, daily steps, weight, calories and protein, and Saturday body measurements, with charts for consistency and progress. Berry and blush colours with large tap targets, like a simple strength-training and habit log app.">
+<meta name="claude:search" content="A phone-friendly home fitness tracker: three indoor workouts a week (push, pull, legs) with warm-up stretches, set and weight logging, progressions and a rest timer. Also logs daily steps, weight, calories and protein, plus a Sunday check-in for pilates classes and body measurements, with charts for consistency and progress. Berry and blush colours with large tap targets, like a simple strength-training and habit log app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -54,7 +54,7 @@ nav button.on{background:var(--onb);color:var(--b)}
 .wk .dn{border-color:var(--ok)}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .grid2 label{font-size:13px;color:var(--mut);font-weight:600}
-.pil{width:100%;margin-top:12px}.pil.on{background:var(--ok);color:#fff}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.seg input{position:absolute;opacity:0;width:1px;min-height:0}.seg span{display:grid;place-items:center;min-height:52px;border-radius:12px;background:var(--bl);font-family:Archivo;font-size:22px;cursor:pointer}.seg input:checked+span{background:var(--b);color:var(--onb)}.seg input:focus-visible+span{outline:3px solid var(--ac)}
 .sat{background:var(--ac);color:#fff;border:0}.sat .mut{color:#fff;opacity:.9}.sat button{background:#fff;color:var(--ac)}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
 .stat b{display:block;font-family:Archivo;font-size:26px;color:var(--b)}.stat span{font-size:13px;color:var(--mut)}
@@ -137,7 +137,7 @@ const OLD=[{id:'pulldown',n:'Band lat pulldown',s:3,r:[10,15],rest:75,t:''},{id:
 const MEAS=[['bust','Bust'],['waist','Waist'],['belly','Belly (navel)'],['hips','Hips'],['arm','Upper arm'],['thigh','Thigh']];
 const ORDER=['push','pull','legs'],KEY='megfit.v1';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-S=Object.assign({sessions:[],steps:{},levels:{},active:null,days:{},meas:{},goals:{}},S||{});
+S=Object.assign({sessions:[],steps:{},levels:{},active:null,days:{},meas:{},goals:{},pil:{}},S||{});
 S.goals=Object.assign({steps:15000,kcal:1750,p:130,w:67},S.goals);
 const G=S.goals;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -161,7 +161,9 @@ let view=S.active?'work':'home',armed=null,sel=today();
 
 const range=off=>{const m=monday(new Date());m.setDate(m.getDate()-7*off);return[...Array(7)].map((_,i)=>{const d=new Date(m);d.setDate(d.getDate()+i);return ds(d)})};
 const week=(off=0)=>{const r=range(off);return S.sessions.filter(s=>r.includes(s.date))};
-const pilW=(off=0)=>range(off).filter(k=>day(k).pil).length;
+const pilW=(off=0)=>{const k=range(off)[0];return S.pil[k]!=null?+S.pil[k]:range(off).filter(x=>day(x).pil).length};
+const ckOff=()=>new Date().getDay()===1&&S.pil[range(1)[0]]==null?1:0;
+const ckDone=off=>S.pil[range(off)[0]]!=null;
 const full=off=>week(off).length>=3&&pilW(off)>=2;
 const streak=()=>{let n=full(0)?1:0;for(let i=1;i<300&&full(i);i++)n++;return n};
 const nextType=()=>{const done=week(0).map(s=>s.type),l=S.sessions.at(-1);const i=l?(ORDER.indexOf(l.type)+1)%3:0;for(let k=0;k<3;k++){const t=ORDER[(i+k)%3];if(!done.includes(t))return t}return ORDER[i]};
@@ -200,7 +202,7 @@ function header(){
 }
 
 function home(){
- const nt=nextType(),done=week(0).map(s=>s.type),t=today(),d=day(sel),isSat=new Date().getDay()===6;
+ const nt=nextType(),done=week(0).map(s=>s.type),t=today(),d=day(sel),co=ckOff(),showCk=new Date().getDay()===0||co===1;
  const wk=range(0).filter(k=>k<=t),stepHit=wk.filter(k=>steps(k)>=G.steps).length,pHit=wk.filter(k=>+day(k).p>=G.p).length;
  const avgK=avgOf(wk.map(k=>+day(k).kcal).filter(Boolean)),avgW=avgOf(wk.map(k=>+day(k).w).filter(Boolean));
  const cancel=`<button class="ghost" style="flex:1" data-go="discard">${armed==='discard'?'Tap again to cancel':'Cancel workout'}</button>`;
@@ -208,7 +210,7 @@ function home(){
  ${S.active?`<div class="card next"><span class="mut">Workout in progress</span><h2>${D[S.active.type].name}</h2><div class="row"><button class="pri" style="flex:2" data-go="resume">Carry on</button>${cancel}</div></div>`:
  `<div class="card next"><span class="mut">${done.length>=3?'Workouts done this week. Bonus session?':'Next workout'}</span><h2>${D[nt].name}</h2><span class="mut">${D[nt].sub} · about 45 min with warm-up</span>
  <div class="row"><button class="pri" style="flex:2" data-start="${nt}">Start ${D[nt].name}</button><button class="sec" style="flex:1" data-start="${nt}" data-quick="1">Quick 20</button></div></div>`}
- ${isSat?`<div class="card sat row sb"><div><h3>Measurements day</h3><span class="mut sm">${S.meas[t]?'Logged for today. Nice.':'Tape measure, first thing, before breakfast.'}</span></div><button data-go="meas">${S.meas[t]?'Edit':'Log measurements'}</button></div>`:''}
+ ${showCk?`<div class="card sat row sb"><div><h3>${co?"Missed Sunday's check-in?":'Weekly check-in'}</h3><span class="mut sm">${ckDone(co)?'Done for this week. Nice.':(co?'Pilates last week':'Pilates this week')+', then measurements.'}</span></div><button data-go="meas">${ckDone(co)?'Edit':'Start check-in'}</button></div>`:''}
  <div class="card"><div class="row sb"><button class="ghost" data-go="prev" aria-label="Previous day">‹</button><h3>${sel===t?'Today':nice(sel)}</h3><button class="ghost" data-go="nextd" aria-label="Next day" ${sel>=t?'disabled style="opacity:.3"':''}>›</button></div>
  <div class="grid2">
   <div><label for="fSteps">Steps · goal ${G.steps.toLocaleString()}</label><input id="fSteps" data-d="steps" type="number" inputmode="numeric" min="0" value="${esc(S.steps[sel]??'')}"></div>
@@ -216,16 +218,15 @@ function home(){
   <div><label for="fK">Calories · target ${G.kcal}</label><input id="fK" data-d="kcal" type="number" inputmode="numeric" min="0" value="${esc(d.kcal??'')}"></div>
   <div><label for="fP">Protein (g) · target ${G.p}</label><input id="fP" data-d="p" type="number" inputmode="numeric" min="0" value="${esc(d.p??'')}"></div>
  </div>
- <button class="pil ${d.pil?'on':''}" data-go="pil">${d.pil?'✓ Pilates done':'Mark pilates done'}</button>
  <p class="sm mut" style="margin:8px 0 0">Saves as you type. Use the arrows to fill in an earlier day.</p></div>
  <div class="wk">${ORDER.map(k=>`<button class="${done.includes(k)?'dn':''}" data-start="${k}"><b>${done.includes(k)?'✓ ':''}${D[k].name}</b><span>${D[k].sub}</span></button>`).join('')}</div>
  <div class="card"><h3>This week so far</h3><div class="stats">
-  <div class="stat"><b>${week(0).length}/3</b><span>workouts</span></div><div class="stat"><b>${pilW(0)}/2</b><span>pilates</span></div>
+  <div class="stat"><b>${week(0).length}/3</b><span>workouts</span></div><div class="stat"><b>${ckDone(0)?pilW(0)+'/2':'Sun'}</b><span>pilates${ckDone(0)?'':' (asked at check-in)'}</span></div>
   <div class="stat"><b>${stepHit}/${wk.length}</b><span>days at ${G.steps/1000}k steps</span></div><div class="stat"><b>${pHit}/${wk.length}</b><span>days at ${G.p}g protein</span></div>
   <div class="stat"><b>${avgK?Math.round(avgK).toLocaleString():'–'}</b><span>average calories</span></div><div class="stat"><b>${avgW?avgW.toFixed(1):'–'}</b><span>average weight (kg)</span></div>
  </div></div>
  <div class="card notes"><h3>How the week works</h3><ul class="sm">
- <li>Three workouts and two pilates classes, any days. A good fit: Push Mon, Pull Wed, Legs Fri or Sat. Keep Legs away from the day before ballet.</li>
+ <li>Three workouts and two pilates classes, any days. Pilates gets counted at the Sunday check-in. A good fit: Push Mon, Pull Wed, Legs Fri or Sat. Keep Legs away from the day before ballet.</li>
  <li>Every workout starts with a five-minute warm-up of stretches and mobility moves.</li>
  <li>Finish most sets with 1–2 reps still in the tank. With 15k steps a day, that's what keeps it repeatable every week.</li>
  <li>When every set reaches the top of the rep range, add weight or move up a level. The app flags it for you.</li>
@@ -258,11 +259,13 @@ function work(){
 }
 
 function meas(){
- const t=today(),keys=Object.keys(S.meas).sort(),prev=[...keys].reverse().find(k=>k<t),cur=S.meas[t]||{},pv=prev?S.meas[prev]:{};
- app.innerHTML=`<div class="whead"><div><h2>Measurements</h2><span class="mut sm">${nice(t)} · in cm</span></div><button class="ghost" data-go="home">Back</button></div>
- <div class="card"><p class="sm mut" style="margin-top:0">Same time each Saturday, first thing in the morning. Tape snug but not tight, standing relaxed, not breathing in.${prev?` Grey numbers are from ${short(prev)}.`:''}</p>
- <form id="mF" class="grid2">${MEAS.map(([k,n])=>`<div><label for="m_${k}">${n}</label><input id="m_${k}" name="${k}" type="number" inputmode="decimal" step="0.1" min="0" placeholder="${esc(pv[k]??'')}" value="${esc(cur[k]??'')}"></div>`).join('')}
- <button class="pri" style="grid-column:1/-1">Save measurements</button></form></div>`;
+ const co=ckOff(),wk=range(co),sun=wk[6],keys=Object.keys(S.meas).sort(),prev=[...keys].reverse().find(k=>k<wk[0]),cur=S.meas[sun]||{},pv=prev?S.meas[prev]:{},pc=S.pil[wk[0]];
+ app.innerHTML=`<div class="whead"><div><h2>Weekly check-in</h2><span class="mut sm">Week of ${short(wk[0])} to ${short(sun)}</span></div><button class="ghost" data-go="home">Back</button></div>
+ <form id="mF"><div class="card"><h3>Pilates</h3><p class="sm mut" style="margin:4px 0 10px">How many pilates classes did you do this week? Target: 2.</p>
+ <div class="seg">${[0,1,2,3].map(n=>`<label><input type="radio" name="pil" value="${n}" ${pc!=null&&+pc===n?'checked':''}><span>${n===3?'3+':n}</span></label>`).join('')}</div></div>
+ <div class="card"><h3>Measurements</h3><p class="sm mut" style="margin:4px 0 0">In cm, first thing in the morning. Tape snug but not tight, standing relaxed, not breathing in.${prev?` Grey numbers are from ${short(prev)}.`:''}</p>
+ <div class="grid2">${MEAS.map(([k,n])=>`<div><label for="m_${k}">${n}</label><input id="m_${k}" name="${k}" type="number" inputmode="decimal" step="0.1" min="0" placeholder="${esc(pv[k]??'')}" value="${esc(cur[k]??'')}"></div>`).join('')}</div></div>
+ <button class="pri" style="width:100%;font-size:18px">Save check-in</button></form>`;
 }
 
 function prog(){
@@ -293,9 +296,9 @@ function prog(){
  ${bars(s14.map(k=>+day(k).p||0),G.p,v=>v>=G.p,[short(s14[0]),'today'])}
  <p class="sm mut" style="margin:6px 0 0">Dark bars are on target: calories no more than 100 over, protein at or over. Dashed line: target.</p></div>
 
- <div class="card"><div class="row sb"><h3>Measurements</h3><button class="sec" data-go="meas">Log</button></div>
+ <div class="card"><div class="row sb"><h3>Measurements</h3><button class="sec" data-go="meas">Check in</button></div>
  ${mk.length?`<p class="sm mut" style="margin:6px 0">Since ${short(mk[0])}, in cm</p>${MEAS.map(([k,n])=>{const f=firstM(k),l=lastM(k);if(f==null)return '';const c=l-f;
-  return `<div class="mrow"><span>${n}</span>${spark(mk.map(d=>+S.meas[d][k]||null))||'<span></span>'}<span style="text-align:end"><b>${l}</b> <span class="${c<=0?'dn2':'up2'}">${c>0?'+':''}${c.toFixed(1)}</span></span></div>`}).join('')}`:'<p class="mut sm">The first Saturday measurement starts the chart.</p>'}</div>
+  return `<div class="mrow"><span>${n}</span>${spark(mk.map(d=>+S.meas[d][k]||null))||'<span></span>'}<span style="text-align:end"><b>${l}</b> <span class="${c<=0?'dn2':'up2'}">${c>0?'+':''}${c.toFixed(1)}</span></span></div>`}).join('')}`:'<p class="mut sm">The first Sunday check-in starts the chart.</p>'}</div>
 
  <div class="card"><h3>Strength</h3><p class="sm mut" style="margin:4px 0 6px">Heaviest dumbbell each session, first to latest.</p>
  ${strength.length?strength.map(({d,h})=>`<div class="mrow"><span>${d.n}</span>${spark(h)||'<span></span>'}<span style="text-align:end"><b>${h.at(-1)}kg</b> <span class="mut">from ${h[0]}</span></span></div>`).join(''):'<p class="mut sm">Shows up after a few logged workouts.</p>'}</div>
@@ -336,7 +339,7 @@ app.addEventListener('change',ev=>{const x=ev.target;
   else{const d=S.days[sel]=S.days[sel]||{};if(v==null)delete d[k];else d[k]=v}
   save();header();toast(k==='steps'&&v>=G.steps?'Step goal hit':k==='p'&&v>=G.p?'Protein target hit':'Saved')}});
 app.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target;
- if(f.id==='mF'){const o={};for(const[k]of MEAS){const v=f.elements[k].value;if(v!=='')o[k]=+v}if(Object.keys(o).length)S.meas[today()]=o;else delete S.meas[today()];save();view='prog';render();scrollTo(0,0);toast('Measurements saved')}
+ if(f.id==='mF'){const wk=range(ckOff()),pv=f.querySelector('input[name=pil]:checked');if(!pv){toast('Pick how many pilates classes first');return}S.pil[wk[0]]=+pv.value;const o={};for(const[k]of MEAS){const v=f.elements[k].value;if(v!=='')o[k]=+v}if(Object.keys(o).length)S.meas[wk[6]]=o;else delete S.meas[wk[6]];save();view='prog';render();scrollTo(0,0);toast(`Check-in saved: ${S.pil[wk[0]]} pilates this week`)}
  if(f.id==='gF'){for(const k of['steps','kcal','p','w']){const v=+f.elements[k].value;if(v>0)G[k]=v}save();render();toast('Targets saved')}});
 app.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b||b.form)return;const g=b.dataset.go;
@@ -348,7 +351,6 @@ app.addEventListener('click',ev=>{
  if(b.dataset.del){const id=+b.dataset.del;if(armed==='del'+id){S.sessions=S.sessions.filter(s=>s.id!==id);armed=null;save()}else armed='del'+id;render();return}
  if(g==='prev'){sel=shift(sel,-1);render()}
  if(g==='nextd'&&sel<today()){sel=shift(sel,1);render()}
- if(g==='pil'){const d=S.days[sel]=S.days[sel]||{};if(d.pil)delete d.pil;else d.pil=true;save();render();if(d.pil)toast(`Pilates logged: ${pilW(0)}/2 this week`)}
  if(g==='meas'){view='meas';render();scrollTo(0,0)}
  if(g==='resume'){view='work';render()}
  if(g==='home'){view='home';armed=null;render()}
@@ -357,8 +359,8 @@ app.addEventListener('click',ev=>{
   if(!ex.some(e=>e.sets.length)){toast('Tick at least one set first');return}
   S.sessions.push({id:Date.now(),date:A.date,type:A.type,quick:A.quick,warm:(A.warm||[]).length,mins:Math.round((Date.now()-A.start)/60000),ex});
   S.active=null;armed=null;save();view='home';tEnd=0;tick();render();scrollTo(0,0);toast(`${D[A.type].name} saved: ${week(0).length}/3 this week`)}
- if(g==='copy'){const t=JSON.stringify({sessions:S.sessions,steps:S.steps,levels:S.levels,days:S.days,meas:S.meas,goals:S.goals});$('bk').value=t;try{navigator.clipboard.writeText(t).then(()=>toast('Backup copied'),()=>toast('Select the box and copy it'))}catch(e){toast('Select the box and copy it')}}
- if(g==='load'){try{const o=JSON.parse($('bk').value);if(!Array.isArray(o.sessions))throw 0;Object.assign(S,{sessions:o.sessions,steps:o.steps||{},levels:o.levels||{},days:o.days||{},meas:o.meas||{}});Object.assign(G,o.goals||{});save();render();toast('Backup restored')}catch(e){toast('That backup text did not work')}}
+ if(g==='copy'){const t=JSON.stringify({sessions:S.sessions,steps:S.steps,levels:S.levels,days:S.days,meas:S.meas,goals:S.goals,pil:S.pil});$('bk').value=t;try{navigator.clipboard.writeText(t).then(()=>toast('Backup copied'),()=>toast('Select the box and copy it'))}catch(e){toast('Select the box and copy it')}}
+ if(g==='load'){try{const o=JSON.parse($('bk').value);if(!Array.isArray(o.sessions))throw 0;Object.assign(S,{sessions:o.sessions,steps:o.steps||{},levels:o.levels||{},days:o.days||{},meas:o.meas||{},pil:o.pil||{}});Object.assign(G,o.goals||{});save();render();toast('Backup restored')}catch(e){toast('That backup text did not work')}}
 });
 render();
 }
