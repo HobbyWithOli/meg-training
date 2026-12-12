@@ -6,9 +6,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Training">
+<meta name="apple-mobile-web-app-title" content="OGH">
 <meta name="theme-color" content="#eef0eb">
-<title>Meg's training</title>
+<title>OGH</title>
 <meta name="claude:search" content="A phone-friendly home fitness tracker: three indoor workouts a week (push, pull, legs) with warm-up stretches, set and weight logging, progressions and a rest timer. Also tracks morning and evening routine habits, water, daily steps (with Oura sync), weight, a food diary with barcode scanning for calories and protein, plus a Saturday check-in for pilates classes and body measurements, with charts for consistency and progress. Bento-style tiles in lime, mint, sky blue and pink with a floating tab bar, like a simple strength-training and habit log app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -475,9 +475,9 @@ function gm(){
  const skip=`<button class="ghost" style="flex:1" data-gm="next">Skip</button>`;
  let h='';
  if(k==='hello'){const parts=['your weight'];if(gmSteps.includes('check'))parts.push('your Saturday check-in');if(rItems.length||gmSteps.includes('setup'))parts.push('your morning routine');
-  if(gmK==='e')h=`<div class="gmc gmh eve${fr}"><div class="av" style="width:64px;height:64px;font-size:26px">M</div><h1>Good evening, Meghan</h1><p class="mut">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</p>
+  if(gmK==='e')h=`<div class="gmc gmh eve${fr}"><img src="icon-192.png" alt="OGH" width="72" height="72" style="border-radius:18px"><h1>Good evening, Meghan</h1><p class="mut">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</p>
   <p>${gmSteps.includes('setup')?"Let's set up your evening routine, the things you do to wind down each night.":`Time to wind down: ${rItems.length} step${rItems.length===1?'':'s'} in your evening routine.`}</p><button class="pri big2" data-gm="next">Let's go</button></div>`;
-  else h=`<div class="gmc gmh${fr}"><div class="av" style="width:64px;height:64px;font-size:26px">M</div><h1>Good morning, Meg</h1><p class="mut">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</p>
+  else h=`<div class="gmc gmh${fr}"><img src="icon-192.png" alt="OGH" width="72" height="72" style="border-radius:18px"><h1>Good morning, Meg</h1><p class="mut">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</p>
   <p>Let's get today set up: ${parts.join(', ').replace(/, ([^,]*)$/,' and $1')}.</p><button class="pri big2" data-gm="next">Let's go</button></div>`}
  else if(k==='weight'){h=`<div class="gmc card${fr}"><span class="sm mut">Step 1</span><h2>Morning weigh-in</h2><p class="sm mut">After the loo, before breakfast.</p>
   <div class="wbig"><input id="gmW" type="number" inputmode="decimal" step="0.1" min="0" placeholder="${esc(y??'0.0')}" value="${esc(day(t).w??'')}" aria-label="Weight in kg"><span>kg</span></div>
@@ -534,6 +534,7 @@ function prog(){
  <div class="card"><div class="row sb"><div><h3>Oura ring</h3><span class="sm mut">${!ouraBase()?'Connection not set up yet':S.oura&&S.oura.linked?'Connected · steps fill in by themselves'+(S.oura.last?' · synced '+new Date(S.oura.last).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''):S.oura?'Waiting for Oura sign-in to finish':'Not connected'}</span></div>
  ${S.oura&&S.oura.linked?`<div class="row"><button class="sec" data-go="osync">Sync</button><button class="ghost" data-go="ooff">${armed==='ooff'?'Tap again':'Disconnect'}</button></div>`:`<button class="sec" data-go="oon" ${ouraBase()?'':'disabled style="opacity:.4"'}>Connect</button>`}</div></div>
  ${notifCard()}
+ ${widgetCard()}
  <div class="card row sb"><div><h3>Workout history</h3><span class="sm mut">Every session, plus backup and restore</span></div><button class="sec" data-go="hist">Open</button></div>
  <div class="card"><h3>Targets</h3><form id="gF" class="grid2">
  ${[['steps','Daily steps'],['kcal','Daily calories'],['p','Daily protein (g)'],['fib','Daily fibre (g)'],['water','Daily water (ml)'],['w','Goal weight (kg)']].map(([k,n])=>`<div><label for="g_${k}">${n}</label><input id="g_${k}" name="${k}" type="number" inputmode="decimal" step="any" value="${esc(G[k])}"></div>`).join('')}
@@ -729,9 +730,18 @@ async function notifOn(){
  }catch(e){toast("Couldn't turn notifications on. Try again in a moment.")}}
 async function notifOff(){try{const reg=await navigator.serviceWorker.ready;const s=await reg.pushManager.getSubscription();s&&await s.unsubscribe();post('/unsubscribe',{id:nid()})}catch(e){}S.notif.on=false;save();render();toast('Notifications off')}
 let prefT;function pushPrefs(){clearTimeout(prefT);prefT=setTimeout(()=>{if(S.notif.on&&ouraBase())post('/prefs',{id:nid(),prefs:S.notif.prefs}).catch(()=>{})},800)}
-let stT;function syncState(now){if(!S.notif.on||!ouraBase())return;clearTimeout(stT);stT=setTimeout(()=>{const t=today(),dw=new Date().getDay();
- const left=(S.habits||[]).filter(r=>sched(r,t)&&!hDone(r,t)).map(r=>r.n);
- post('/state',{id:nid(),state:{d:t,gm:S.gm===t,ge:S.ge===t,water:+S.water[t]||0,waterGoal:G.water,wkToday:S.sessions.some(x=>x.date===t),wkWeek:week(0).length,next:D[nextType()].name,ck:dw!==6||ckDone(0),habitsLeft:left}}).catch(()=>{})},now?0:2500)}
+let stT;function syncState(now){if(!ouraBase())return;clearTimeout(stT);stT=setTimeout(()=>{const t=today(),dw=new Date().getDay();
+ const all=[...(S.routine||[]),...(S.habits||[]),...(S.eroutine||[])].filter(r=>sched(r,t)),left=(S.habits||[]).filter(r=>sched(r,t)&&!hDone(r,t)).map(r=>r.n);
+ post('/state',{id:nid(),state:{d:t,gm:S.gm===t,ge:S.ge===t,water:+S.water[t]||0,waterGoal:G.water,wkToday:S.sessions.some(x=>x.date===t),wkWeek:week(0).length,next:D[nextType()].name,ck:dw!==6||ckDone(0),habitsLeft:left,
+  habitsDone:all.filter(r=>hDone(r,t)).length,habitsTotal:all.length,allLeft:all.filter(r=>!hDone(r,t)).map(r=>r.n),kcal:kc(t),kcalGoal:G.kcal,p:pr(t),pGoal:G.p,fib:fbr(t),fibGoal:G.fib,steps:steps(t),stepsGoal:G.steps,w:+day(t).w||null}}).catch(()=>{})},now?0:2500)}
+let wScript=null;function loadWScript(){if(wScript)return;fetch('widget/ogh-widget.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{wScript=t}).catch(()=>{})}
+function widgetCard(){if(ouraBase())loadWScript();
+ return `<div class="card"><div class="row sb"><h3>Home Screen widgets</h3><span class="sm mut">Via Scriptable</span></div>
+ ${!ouraBase()?'<p class="sm mut">Switches on with the Cloudflare link (the same setup as Oura).</p>':`<ol class="sm" style="padding-left:18px;margin:8px 0">
+ <li>Install the free <b>Scriptable</b> app from the App Store.</li><li>Tap <b>Copy widget script</b> below.</li><li>In Scriptable tap <b>+</b>, paste, and name it <b>OGH</b>.</li>
+ <li>Long-press the Home Screen, tap <b>+</b>, add a Scriptable widget, then tap it and choose the <b>OGH</b> script.</li>
+ <li>For a single stat, set <b>Parameter</b> to workouts, calories, steps or habits. A medium widget with no parameter shows all four.</li></ol>
+ <button class="pri" style="width:100%" data-go="wcopy">Copy widget script</button>`}</div>`}
 function notifCard(){const P=S.notif.prefs,on=S.notif.on;
  const row=(k,lab,inner)=>`<div class="nrow"><button class="chip ${P[k].on?'on':''}" data-ntog="${k}" aria-pressed="${!!P[k].on}">${P[k].on?'On':'Off'}</button><div style="flex:1"><b>${lab}</b>${inner}</div></div>`;
  const tm=(k,i)=>`<input type="time" data-ntime="${k}${i!=null?'.'+i:''}" value="${esc(i!=null?P[k].t[i]:P[k].t)}" aria-label="Time">`;
@@ -835,6 +845,7 @@ app.addEventListener('click',ev=>{
  if(g==='fdel'){if(armed==='fdel'){S.food[sel]=fdOf(sel).filter(x=>x.id!==fAdd.edit);armed=null;save();view='food';render();toast('Removed')}else{armed='fdel';render()}return}
  if(g==='oon'){ouraConnect();return}
  if(g==='non'){notifOn();return}
+ if(g==='wcopy'){if(!wScript){toast('Still loading, tap again in a second');loadWScript();return}const txt=wScript.replace('__BASE__',ouraBase()).replace('__ID__',nid());syncState(true);try{navigator.clipboard.writeText(txt).then(()=>toast('Widget script copied'),()=>toast("Couldn't copy, try again"))}catch(e){toast("Couldn't copy, try again")}return}
  if(g==='noff'){if(armed==='noff'){armed=null;notifOff()}else{armed='noff';render()}return}
  if(g==='ntest'){post('/test',{id:nid()}).then(r=>toast(r.ok?'Test sent':'Test failed')).catch(()=>toast('Test failed'));return}
  if(b.dataset.ntog){const P=S.notif.prefs[b.dataset.ntog];P.on=P.on?0:1;save();pushPrefs();render();return}

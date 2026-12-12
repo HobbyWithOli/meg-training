@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="ring" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#c8f43c"/>
+      <stop offset="0.55" stop-color="#62b6ec"/>
+      <stop offset="1" stop-color="#f9a8d4"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#f9a8d4" stop-opacity="0.28"/>
+      <stop offset="0.6" stop-color="#62b6ec" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#62b6ec" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="#121310"/>
+  <circle cx="282" cy="512" r="230" fill="url(#glow)"/>
+  <circle cx="282" cy="512" r="122" fill="none" stroke="#24261f" stroke-width="64"/>
+  <circle cx="282" cy="512" r="122" fill="none" stroke="url(#ring)" stroke-width="64" stroke-linecap="round"
+          stroke-dasharray="620 767" transform="rotate(-90 282 512)"/>
+  <text x="446" y="624" font-family="Montserrat" font-weight="800" font-size="318" letter-spacing="-12" fill="#c8f43c">GH</text>
+</svg>

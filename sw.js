@@ -4,7 +4,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => {
   e.waitUntil((async () => {
-    let msg = { title: "Meg's training", body: 'Time for a quick check-in.', tag: 'meg' };
+    let msg = { title: "OGH", body: 'Time for a quick check-in.', tag: 'meg' };
     try {
       const cfg = await (await caches.open('cfg')).match('cfg');
       if (cfg) {

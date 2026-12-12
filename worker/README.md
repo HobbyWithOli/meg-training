@@ -1,4 +1,4 @@
-# Cloudflare Worker: Oura steps + iPhone reminders
+# Cloudflare Worker: Oura steps, iPhone reminders and widget data
 
 Oura's API can't be called directly from a web page, so this tiny worker signs Meg in
 to Oura and hands daily steps to the app. Free Cloudflare plan is plenty.

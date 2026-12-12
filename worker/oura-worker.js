@@ -1,4 +1,4 @@
-// Cloudflare Worker for Meg's training app: Oura steps + scheduled iPhone reminders.
+// Cloudflare Worker for the OGH app: Oura steps, scheduled iPhone reminders and Home Screen widget data.
 // Oura's API can't be called straight from a web page, and the OAuth client secret
 // must stay private, so this small worker does the login and fetches daily steps.
 //
@@ -94,13 +94,24 @@ export default {
       await env.OURA_KV.put('sub:' + b.id, JSON.stringify({ ...old, sub: b.sub, prefs: b.prefs || old.prefs || {}, sent: old.sent || {} }));
       return json({ ok: true });
     }
-    if ((url.pathname === '/prefs' || url.pathname === '/state') && req.method === 'POST') {
+    if (url.pathname === '/state' && req.method === 'POST') {
+      const b = await req.json().catch(() => ({}));
+      if (!okKey(b.id)) return json({ error: 'bad request' }, 400);
+      await env.OURA_KV.put('st:' + b.id, JSON.stringify({ ...(b.state || {}), at: Date.now() }));
+      return json({ ok: true });
+    }
+    if (url.pathname === '/widget') {
+      const id = url.searchParams.get('id');
+      if (!okKey(id)) return json({ error: 'bad request' }, 400);
+      return json((await env.OURA_KV.get('st:' + id, 'json')) || {});
+    }
+    if (url.pathname === '/prefs' && req.method === 'POST') {
       const b = await req.json().catch(() => ({}));
       if (!okKey(b.id)) return json({ error: 'bad request' }, 400);
       const raw = await env.OURA_KV.get('sub:' + b.id);
       if (!raw) return json({ error: 'not subscribed' }, 404);
       const r = JSON.parse(raw);
-      if (url.pathname === '/prefs') r.prefs = b.prefs || {}; else r.state = b.state || {};
+      r.prefs = b.prefs || {};
       await env.OURA_KV.put('sub:' + b.id, JSON.stringify(r));
       return json({ ok: true });
     }
@@ -165,8 +176,8 @@ function london() {
 }
 const toMins = t => { const [h, m] = String(t || '').split(':').map(Number); return h * 60 + (m || 0); };
 
-function dueMessages(r, now) {
-  const p = r.prefs || {}, st = (r.state && r.state.d === now.date) ? r.state : {}, out = [];
+function dueMessages(r, state, now) {
+  const p = r.prefs || {}, st = (state && state.d === now.date) ? state : {}, out = [];
   const at = (t) => { const m = toMins(t); return now.mins >= m && now.mins < m + 15; };
   const L = v => v >= 1000 ? (v / 1000).toFixed(2).replace(/\.?0+$/, '') + ' L' : v + ' ml';
   if (p.morning?.on && at(p.morning.t) && !st.gm) out.push(['morning', 'Good morning, Meg', 'Your weigh-in and morning routine are ready.']);
@@ -188,7 +199,8 @@ async function runReminders(env) {
       if (!r.sub) continue;
       r.sent = r.sent || {};
       const sentToday = r.sent[now.date] || [];
-      const due = dueMessages(r, now).filter(m => !sentToday.includes(m[0]));
+      const state = await env.OURA_KV.get('st:' + k.name.slice(4), 'json');
+      const due = dueMessages(r, state, now).filter(m => !sentToday.includes(m[0]));
       if (!due.length) continue;
       const [tag, title, body] = due[0];
       r.msg = { title, body, tag };
