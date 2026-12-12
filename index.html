@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,7 +33,7 @@ input:focus,select:focus{border-color:var(--sky);outline:0}
 <body>
 
 <style>
-.top{padding-top:22px}
+.top{padding-top:calc(22px + env(safe-area-inset-top))}
 .top h1{font-size:clamp(32px,9vw,40px)}
 .av{width:48px;height:48px;border-radius:50%;background:var(--lime);color:var(--blk);display:grid;place-items:center;font:700 20px 'Inter Tight',sans-serif;flex:none}
 .pips{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
@@ -79,11 +79,11 @@ details summary{cursor:pointer;font:600 18px 'Inter Tight',sans-serif;min-height
 <main class="wrap" id="app"></main>
 
 <style>
-nav.tab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:4px;background:var(--card);padding:6px;border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.14);z-index:8}
+nav.tab{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;gap:4px;background:var(--card);padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.08);z-index:8}
 nav.tab button{display:flex;align-items:center;gap:5px;background:none;color:var(--ink);padding:0 11px;font-weight:500;font-size:15px}
 nav.tab button.on{background:var(--b);color:var(--onb)}
 nav.tab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#rest{position:fixed;left:16px;right:16px;max-width:608px;margin:0 auto;bottom:calc(80px + env(safe-area-inset-bottom));background:var(--blk);color:#fff;padding:8px 8px 8px 18px;border-radius:999px;display:none;z-index:9}
+#rest{position:fixed;left:16px;right:16px;max-width:608px;margin:0 auto;bottom:calc(74px + env(safe-area-inset-bottom));background:var(--blk);color:#fff;padding:8px 8px 8px 18px;border-radius:999px;display:none;z-index:9}
 #rest .wrap{display:flex;align-items:center;gap:8px;padding:0}
 #rest b{font:600 26px 'Inter Tight',sans-serif;flex:1}
 #rest button{background:var(--lime);color:var(--blk)}
@@ -138,7 +138,7 @@ button:active,.tile:active{opacity:.75}
 .seg2{flex:1;min-height:28px;padding:0;background:none;position:relative}.seg2::after{content:'';position:absolute;left:0;right:0;top:10px;height:8px;border-radius:99px;background:var(--ln);transition:background-color .3s}.seg2.d::after{background:var(--lime)}.seg2.cur::after{background:var(--b)}
 </style>
 <style>
-body.focus header,body.focus nav.tab{display:none}
+body.focus header,body.focus nav.tab{display:none}body.focus #app{padding-top:env(safe-area-inset-top)}
 .gmc{transition:opacity .35s ease}.gmc.fin{animation:fade .7s ease both}.gmc.fout{opacity:0}
 .gmh{min-height:72vh;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:24px 4px}
 .gmh h1{font-size:clamp(40px,12vw,56px)}.gmh p{margin:0;font-size:18px}
@@ -326,7 +326,7 @@ function home(){
  <div class="row sm" style="flex-wrap:wrap"><span class="mut">Or:</span>${ORDER.filter(k=>k!==nt).map(k=>`<button class="ghost" style="min-height:40px" data-start="${k}">${done.includes(k)?'✓ ':''}${D[k].name}</button>`).join('')}</div></div>`}<div class="sl next"><span class="k2">Pilates this week</span><h2>${ckDone(0)?pilW(0)+' of 2':'Saturday'}</h2><span class="mut sm" style="margin-top:-6px">${ckDone(0)?(pilW(0)>=2?'Target hit ✓':'Target is 2 classes a week'):'Counted at your Saturday check-in'}</span>
  <div class="row"><button class="pri" style="flex:1" data-go="meas">${ckDone(0)?'Edit check-in':'Open check-in'}</button></div></div></div><div class="dots" id="hd"><i class="on"></i><i></i></div></div>
  <section class="bento">
-  <button class="tile c lime span2" data-focus="fSteps"><span class="k">Steps <span>${S.stepSrc[sel]==='oura'?'Oura':'›'}</span></span><span class="orb" style="--sc:${(.55+.75*pct).toFixed(2)}"></span><span><span class="v">${fmtK(st)}</span><br><span class="s">of ${fmtK(G.steps)} ${sel===t?'today':nice(sel)}</span></span></button>
+  <button class="tile c lime span2" data-focus="fSteps"><span class="k">Steps <span>${S.stepSrc[sel]==='oura'?'Oura':'›'}</span></span><span class="orb" style="--sc:${(.55+.75*pct).toFixed(2)}"></span><span><span class="v">${st.toLocaleString('en-GB')}</span><br><span class="s">of ${G.steps.toLocaleString('en-GB')} ${sel===t?'today':nice(sel)}</span></span></button>
   <button class="tile" data-focus="fW"><span class="k">Weight <span>›</span></span><span><span class="v">${d.w??'–'}<small> kg</small></span><br><span class="s">${w7?'7-day avg '+w7.toFixed(1):'Weigh in each morning'}</span></span></button>
   <div class="tile c mint span2"><span class="k">Weekly goal</span><span><span class="v">${Math.min(week(0).length,3)}/3</span><br><span class="s">workouts this week</span></span>
    <span><span class="mini">${wk.map(k=>`<i class="${steps(k)>=G.steps?'hit':''}" style="height:${Math.max(6,steps(k)/wmx*100)}%"></i>`).join('')}</span><span class="days">${'MTWTFSS'.split('').map(x=>`<span>${x}</span>`).join('')}</span><span class="s">Steps: dark bars hit goal</span></span></div>
@@ -738,7 +738,7 @@ async function notifOff(){try{const reg=await navigator.serviceWorker.ready;cons
 let prefT;function pushPrefs(){clearTimeout(prefT);prefT=setTimeout(()=>{if(S.notif.on&&ouraBase())post('/prefs',{id:nid(),prefs:S.notif.prefs}).catch(()=>{})},800)}
 let stT;function syncState(now){if(!ouraBase())return;clearTimeout(stT);stT=setTimeout(()=>{const t=today(),dw=new Date().getDay();
  const all=[...(S.routine||[]),...(S.habits||[]),...(S.eroutine||[])].filter(r=>sched(r,t)),left=(S.habits||[]).filter(r=>sched(r,t)&&!hDone(r,t)).map(r=>r.n);
- post('/state',{id:nid(),state:{d:t,gm:S.gm===t,ge:S.ge===t,water:+S.water[t]||0,waterGoal:G.water,wkToday:S.sessions.some(x=>x.date===t),wkWeek:week(0).length,next:D[nextType()].name,ck:dw!==6||ckDone(0),habitsLeft:left,
+ post('/state',{id:nid(),state:{d:t,gm:S.gm===t,ge:S.ge===t,water:+S.water[t]||0,waterGoal:G.water,wkToday:S.sessions.some(x=>x.date===t),wkWeek:week(0).length,next:D[nextType()].name,nextKey:nextType(),nextSub:D[nextType()].sub,ouraKey:S.oura&&S.oura.linked?S.oura.key:null,ck:dw!==6||ckDone(0),habitsLeft:left,
   habitsDone:all.filter(r=>hDone(r,t)).length,habitsTotal:all.length,allLeft:all.filter(r=>!hDone(r,t)).map(r=>r.n),kcal:kc(t),kcalGoal:G.kcal,p:pr(t),pGoal:G.p,fib:fbr(t),fibGoal:G.fib,steps:steps(t),stepsGoal:G.steps,w:+day(t).w||null}}).catch(()=>{})},now?0:2500)}
 let wScript=null;function loadWScript(){if(wScript)return;fetch('widget/ogh-widget.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{wScript=t}).catch(()=>{})}
 function widgetCard(){if(ouraBase())loadWScript();
@@ -925,7 +925,10 @@ app.addEventListener('click',ev=>{
  if(g==='copy'){const t=JSON.stringify({sessions:S.sessions,steps:S.steps,levels:S.levels,days:S.days,meas:S.meas,goals:S.goals,pil:S.pil,food:S.food,myfoods:S.myfoods,routine:S.routine,eroutine:S.eroutine,rlog:S.rlog,water:S.water,habits:S.habits,hlog:S.hlog});$('bk').value=t;try{navigator.clipboard.writeText(t).then(()=>toast('Backup copied'),()=>toast('Select the box and copy it'))}catch(e){toast('Select the box and copy it')}}
  if(g==='load'){try{const o=JSON.parse($('bk').value);if(!Array.isArray(o.sessions))throw 0;Object.assign(S,{sessions:o.sessions,steps:o.steps||{},levels:o.levels||{},days:o.days||{},meas:o.meas||{},pil:o.pil||{},food:o.food||S.food,myfoods:o.myfoods||S.myfoods,routine:o.routine||S.routine,eroutine:o.eroutine||S.eroutine,rlog:o.rlog||S.rlog,water:o.water||S.water,habits:o.habits||S.habits,hlog:o.hlog||S.hlog});Object.assign(G,o.goals||{});save();render();toast('Backup restored')}catch(e){toast('That backup text did not work')}}
 });
-if(geDue())gmStart('e');else if(gmDue())gmStart('m');else{render();autoCk()}
+function deepLink(){const h=location.hash,m=h.match(/^#start-(push|pull|legs)$/);if(!m&&h!=='#food')return false;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ if(m){if(S.active){view='work';render()}else start(m[1])}else{sel=today();view='food';render();scrollTo(0,0)}return true}
+window.addEventListener('hashchange',()=>deepLink());
+if(!deepLink()){if(geDue())gmStart('e');else if(gmDue())gmStart('m');else{render();autoCk()}}
 ouraSync(true);
 }
 </script>

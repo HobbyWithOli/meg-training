@@ -57,26 +57,8 @@ export default {
     if (url.pathname === '/steps') {
       const key = url.searchParams.get('key'), start = url.searchParams.get('start'), end = url.searchParams.get('end');
       if (!okKey(key) || !okDate(start) || !okDate(end)) return json({ error: 'bad request' }, 400);
-      const raw = await env.OURA_KV.get(key);
-      if (!raw) return json({ error: 'not connected' }, 404);
-      let t = JSON.parse(raw);
-      if (Date.now() > t.exp) {
-        const r = await fetch(TOKEN, {
-          method: 'POST',
-          headers: { 'content-type': 'application/x-www-form-urlencoded', 'User-Agent': 'OGH/1.0' },
-          body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: t.r, client_id: env.OURA_CLIENT_ID, client_secret: env.OURA_CLIENT_SECRET }),
-        });
-        if (!r.ok) { await env.OURA_KV.delete(key); return json({ error: 'reconnect' }, 401); }
-        const n = await r.json();
-        t = { a: n.access_token, r: n.refresh_token || t.r, exp: Date.now() + (n.expires_in || 86400) * 1000 - 60000 };
-        await env.OURA_KV.put(key, JSON.stringify(t));
-      }
-      const r = await fetch(`${API}?start_date=${start}&end_date=${end}`, { headers: { Authorization: `Bearer ${t.a}`, 'User-Agent': 'OGH/1.0' } });
-      if (r.status === 401) return json({ error: 'reconnect' }, 401);
-      if (!r.ok) return json({ error: 'oura ' + r.status }, 502);
-      const d = await r.json(), steps = {};
-      for (const x of d.data || []) if (x.day) steps[x.day] = x.steps || 0;
-      return json({ steps });
+      const r = await ouraSteps(env, key, start, end);
+      return r.error ? json({ error: r.error }, r.status) : json({ steps: r.steps });
     }
 
     if (url.pathname === '/disconnect') {
@@ -103,7 +85,18 @@ export default {
     if (url.pathname === '/widget') {
       const id = url.searchParams.get('id');
       if (!okKey(id)) return json({ error: 'bad request' }, 400);
-      return json((await env.OURA_KV.get('st:' + id, 'json')) || {});
+      const st = (await env.OURA_KV.get('st:' + id, 'json')) || {};
+      const now = london();
+      if (st.ouraKey && okKey(st.ouraKey)) {
+        if (!st.oAt || Date.now() - st.oAt > 10 * 60 * 1000 || st.oDay !== now.date) {
+          const tomorrow = new Date(Date.parse(now.date + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+          const r = await ouraSteps(env, st.ouraKey, now.date, tomorrow);
+          if (!r.error) { st.oSteps = r.steps[now.date] || 0; st.oAt = Date.now(); st.oDay = now.date; await env.OURA_KV.put('st:' + id, JSON.stringify(st)); }
+        }
+        if (st.oDay === now.date) st.liveSteps = Math.max(st.oSteps || 0, st.d === now.date ? (st.steps || 0) : 0);
+      }
+      st.today = now.date;
+      return json(st);
     }
     if (url.pathname === '/prefs' && req.method === 'POST') {
       const b = await req.json().catch(() => ({}));
@@ -145,6 +138,30 @@ export default {
     ctx.waitUntil(runReminders(env));
   },
 };
+
+
+async function ouraSteps(env, key, start, end) {
+  const raw = await env.OURA_KV.get(key);
+  if (!raw) return { error: 'not connected', status: 404 };
+  let t = JSON.parse(raw);
+  if (Date.now() > t.exp) {
+    const r = await fetch(TOKEN, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', 'User-Agent': 'OGH/1.0' },
+      body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: t.r, client_id: env.OURA_CLIENT_ID, client_secret: env.OURA_CLIENT_SECRET }),
+    });
+    if (!r.ok) { await env.OURA_KV.delete(key); return { error: 'reconnect', status: 401 }; }
+    const n = await r.json();
+    t = { a: n.access_token, r: n.refresh_token || t.r, exp: Date.now() + (n.expires_in || 86400) * 1000 - 60000 };
+    await env.OURA_KV.put(key, JSON.stringify(t));
+  }
+  const r = await fetch(`${API}?start_date=${start}&end_date=${end}`, { headers: { Authorization: `Bearer ${t.a}`, 'User-Agent': 'OGH/1.0' } });
+  if (r.status === 401) return { error: 'reconnect', status: 401 };
+  if (!r.ok) return { error: 'oura ' + r.status, status: 502 };
+  const d = await r.json(), steps = {};
+  for (const x of d.data || []) if (x.day) steps[x.day] = x.steps || 0;
+  return { steps };
+}
 
 // ---------- reminder schedule ----------
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
