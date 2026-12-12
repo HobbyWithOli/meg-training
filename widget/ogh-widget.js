@@ -43,7 +43,7 @@ async function build() {
   w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
   const param = String(args.widgetParameter || (fam === 'small' ? 'calories' : 'all')).toLowerCase().trim();
   const head = w.addStack(); head.centerAlignContent();
-  const logo = head.addText('OGH'); logo.font = Font.heavyRoundedSystemFont(13); logo.textColor = C.lime;
+  const logo = head.addText('OGH'); logo.font = Font.heavyRoundedSystemFont(13); logo.textColor = C.pink;
   head.addSpacer();
   if (!d || !d.d) {
     w.addSpacer(); const t = w.addText('Open OGH once to sync'); t.font = Font.semiboldSystemFont(13); t.textColor = C.ink; w.addSpacer(); return w;
