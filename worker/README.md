@@ -1,4 +1,4 @@
-# Oura link (Cloudflare Worker)
+# Cloudflare Worker: Oura steps + iPhone reminders
 
 Oura's API can't be called directly from a web page, so this tiny worker signs Meg in
 to Oura and hands daily steps to the app. Free Cloudflare plan is plenty.
@@ -14,5 +14,7 @@ to Oura and hands daily steps to the app. Free Cloudflare plan is plenty.
    - `OURA_CLIENT_ID` (text)
    - `OURA_CLIENT_SECRET` (secret)
    - `APP_URL` = `https://hobbywitholi.github.io/meg-training/`
-5. Put the worker URL into `OURA_WORKER` in `index.html`, then in the app:
+5. **Reminders:** worker Settings → Triggers → Cron Triggers → add `*/15 * * * *`.
+   (Reminder keys are created automatically on first use.)
+6. Put the worker URL into `OURA_WORKER` in `index.html`, then in the app:
    Progress → Oura ring → Connect.

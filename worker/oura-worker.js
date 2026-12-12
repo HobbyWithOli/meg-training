@@ -1,4 +1,4 @@
-// Cloudflare Worker: connects Meg's training app to the Oura API.
+// Cloudflare Worker for Meg's training app: Oura steps + scheduled iPhone reminders.
 // Oura's API can't be called straight from a web page, and the OAuth client secret
 // must stay private, so this small worker does the login and fetches daily steps.
 //
@@ -6,7 +6,7 @@
 //   OURA_CLIENT_ID      (text)    from cloud.ouraring.com/oauth/applications
 //   OURA_CLIENT_SECRET  (secret)  from the same page
 //   APP_URL             (text)    https://hobbywitholi.github.io/meg-training/
-// And a KV namespace bound as OURA_KV.
+// And a KV namespace bound as OURA_KV, plus a Cron Trigger: */15 * * * *
 
 const AUTH = 'https://cloud.ouraring.com/oauth/authorize';
 const TOKEN = 'https://api.ouraring.com/oauth/token';
@@ -20,7 +20,7 @@ export default {
     const app = env.APP_URL || 'https://hobbywitholi.github.io/meg-training/';
     const cors = {
       'Access-Control-Allow-Origin': new URL(app).origin,
-      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'content-type',
     };
     const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, 'content-type': 'application/json' } });
@@ -85,6 +85,118 @@ export default {
       return json({ ok: true });
     }
 
-    return page('Meg’s training · Oura link', 'Nothing to see here.');
+    // ---------- reminders ----------
+    if (url.pathname === '/vapid') return json({ key: (await vapid(env)).pub });
+    if (url.pathname === '/subscribe' && req.method === 'POST') {
+      const b = await req.json().catch(() => ({}));
+      if (!okKey(b.id) || !b.sub || !b.sub.endpoint) return json({ error: 'bad request' }, 400);
+      const old = JSON.parse((await env.OURA_KV.get('sub:' + b.id)) || '{}');
+      await env.OURA_KV.put('sub:' + b.id, JSON.stringify({ ...old, sub: b.sub, prefs: b.prefs || old.prefs || {}, sent: old.sent || {} }));
+      return json({ ok: true });
+    }
+    if ((url.pathname === '/prefs' || url.pathname === '/state') && req.method === 'POST') {
+      const b = await req.json().catch(() => ({}));
+      if (!okKey(b.id)) return json({ error: 'bad request' }, 400);
+      const raw = await env.OURA_KV.get('sub:' + b.id);
+      if (!raw) return json({ error: 'not subscribed' }, 404);
+      const r = JSON.parse(raw);
+      if (url.pathname === '/prefs') r.prefs = b.prefs || {}; else r.state = b.state || {};
+      await env.OURA_KV.put('sub:' + b.id, JSON.stringify(r));
+      return json({ ok: true });
+    }
+    if (url.pathname === '/unsubscribe' && req.method === 'POST') {
+      const b = await req.json().catch(() => ({}));
+      if (okKey(b.id)) await env.OURA_KV.delete('sub:' + b.id);
+      return json({ ok: true });
+    }
+    if (url.pathname === '/msg') {
+      const id = url.searchParams.get('id');
+      if (!okKey(id)) return json({ error: 'bad request' }, 400);
+      const r = JSON.parse((await env.OURA_KV.get('sub:' + id)) || '{}');
+      return json(r.msg || { title: "Meg's training", body: 'Time for a quick check-in.' });
+    }
+    if (url.pathname === '/test' && req.method === 'POST') {
+      const b = await req.json().catch(() => ({}));
+      if (!okKey(b.id)) return json({ error: 'bad request' }, 400);
+      const raw = await env.OURA_KV.get('sub:' + b.id);
+      if (!raw) return json({ error: 'not subscribed' }, 404);
+      const r = JSON.parse(raw);
+      r.msg = { title: 'Notifications are on', body: "This is how Meg's training reminders will look.", tag: 'test' };
+      await env.OURA_KV.put('sub:' + b.id, JSON.stringify(r));
+      const st = await sendPush(env, r.sub);
+      return json({ ok: st < 300, status: st });
+    }
+
+    return page('Meg’s training · link', 'Nothing to see here.');
+  },
+
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runReminders(env));
   },
 };
+
+// ---------- reminder schedule ----------
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const enc = o => b64u(new TextEncoder().encode(JSON.stringify(o)));
+
+async function vapid(env) {
+  let v = await env.OURA_KV.get('vapid', 'json');
+  if (!v) {
+    const k = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    v = { priv: await crypto.subtle.exportKey('jwk', k.privateKey), pub: b64u(await crypto.subtle.exportKey('raw', k.publicKey)) };
+    await env.OURA_KV.put('vapid', JSON.stringify(v));
+  }
+  return v;
+}
+
+async function sendPush(env, sub) {
+  const v = await vapid(env);
+  const key = await crypto.subtle.importKey('jwk', v.priv, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const aud = new URL(sub.endpoint).origin;
+  const unsigned = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'mailto:hobbywitholimail@gmail.com' });
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(unsigned));
+  const r = await fetch(sub.endpoint, { method: 'POST', headers: { TTL: '3600', Urgency: 'normal', Authorization: `vapid t=${unsigned}.${b64u(sig)}, k=${v.pub}` } });
+  return r.status;
+}
+
+function london() {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' }).formatToParts(new Date()).map(p => [p.type, p.value]));
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, mins: +parts.hour * 60 + +parts.minute, dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday) };
+}
+const toMins = t => { const [h, m] = String(t || '').split(':').map(Number); return h * 60 + (m || 0); };
+
+function dueMessages(r, now) {
+  const p = r.prefs || {}, st = (r.state && r.state.d === now.date) ? r.state : {}, out = [];
+  const at = (t) => { const m = toMins(t); return now.mins >= m && now.mins < m + 15; };
+  const L = v => v >= 1000 ? (v / 1000).toFixed(2).replace(/\.?0+$/, '') + ' L' : v + ' ml';
+  if (p.morning?.on && at(p.morning.t) && !st.gm) out.push(['morning', 'Good morning, Meg', 'Your weigh-in and morning routine are ready.']);
+  if (p.water?.on) (p.water.t || []).forEach((t, i) => { if (at(t) && !((st.water || 0) >= (st.waterGoal || 2000))) out.push(['water' + i, 'Water check', `${L(st.water || 0)} of ${L(st.waterGoal || 2000)} so far today.`]); });
+  if (p.workout?.on && at(p.workout.t) && (p.workout.days || []).includes(now.dow) && !st.wkToday && (st.wkWeek || 0) < 3) out.push(['workout', 'Workout time', st.next ? `${st.next} is up next. About 45 minutes, or Quick 20 if you're short on time.` : 'Time for a workout.']);
+  if (p.evening?.on && at(p.evening.t) && !st.ge) out.push(['evening', 'Good evening, Meghan', 'Time to wind down with your evening routine.']);
+  if (p.checkin?.on && now.dow === 6 && at(p.checkin.t) && !st.ck) out.push(['checkin', 'Saturday check-in', 'Pilates count and measurements. Two minutes.']);
+  if (p.habits?.on && at(p.habits.t) && (st.habitsLeft || []).length) out.push(['habits', 'Daily habits', `Still to do today: ${st.habitsLeft.slice(0, 3).join(', ')}${st.habitsLeft.length > 3 ? '…' : ''}.`]);
+  return out;
+}
+
+async function runReminders(env) {
+  const now = london();
+  let cursor;
+  do {
+    const list = await env.OURA_KV.list({ prefix: 'sub:', cursor });
+    for (const k of list.keys) {
+      const r = JSON.parse((await env.OURA_KV.get(k.name)) || '{}');
+      if (!r.sub) continue;
+      r.sent = r.sent || {};
+      const sentToday = r.sent[now.date] || [];
+      const due = dueMessages(r, now).filter(m => !sentToday.includes(m[0]));
+      if (!due.length) continue;
+      const [tag, title, body] = due[0];
+      r.msg = { title, body, tag };
+      r.sent = { [now.date]: sentToday.concat(due.map(m => m[0])) };
+      await env.OURA_KV.put(k.name, JSON.stringify(r));
+      const st = await sendPush(env, r.sub);
+      if (st === 404 || st === 410) await env.OURA_KV.delete(k.name);
+    }
+    cursor = list.list_complete ? null : list.cursor;
+  } while (cursor);
+}

@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Training">
+<meta name="theme-color" content="#eef0eb">
 <title>Meg's training</title>
 <meta name="claude:search" content="A phone-friendly home fitness tracker: three indoor workouts a week (push, pull, legs) with warm-up stretches, set and weight logging, progressions and a rest timer. Also tracks morning and evening routine habits, water, daily steps (with Oura sync), weight, a food diary with barcode scanning for calories and protein, plus a Saturday check-in for pilates classes and body measurements, with charts for consistency and progress. Bento-style tiles in lime, mint, sky blue and pink with a floating tab bar, like a simple strength-training and habit log app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -174,6 +179,7 @@ body.focus header,body.focus nav.tab{display:none}
 .hero .sl.next{background:none;padding:22px;display:grid;gap:12px;align-content:start}
 </style>
 <style>
+.nrow{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--ln)}.nrow b{display:block;margin-bottom:4px}.nrow input[type=time]{width:auto;min-width:110px;margin:0 6px 6px 0}
 .hab{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--ln)}.hab:last-child{border:0}.hab b{display:block}
 .hab.off{opacity:.55}.hab .tick:disabled{opacity:.4}
 .hd{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;margin-top:6px;max-width:300px}.hd i{aspect-ratio:1;border-radius:3px}.hd i.y{background:var(--lime)}.hd i.n{border:1.5px solid var(--ln)}
@@ -227,7 +233,7 @@ let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 S=Object.assign({water:{},sessions:[],steps:{},levels:{},active:null,days:{},meas:{},goals:{},pil:{},routine:null,rlog:{}},S||{});
 S.goals=Object.assign({steps:15000,kcal:1750,p:130,w:67,fib:30,water:2000},S.goals);
 const G=S.goals;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{typeof syncState==='function'&&syncState()}catch(e){}};
 const pad=n=>String(n).padStart(2,'0');
 const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>ds(new Date());
@@ -511,6 +517,7 @@ function prog(){
 
  <div class="card"><div class="row sb"><div><h3>Oura ring</h3><span class="sm mut">${!ouraBase()?'Connection not set up yet':S.oura&&S.oura.linked?'Connected · steps fill in by themselves'+(S.oura.last?' · synced '+new Date(S.oura.last).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''):S.oura?'Waiting for Oura sign-in to finish':'Not connected'}</span></div>
  ${S.oura&&S.oura.linked?`<div class="row"><button class="sec" data-go="osync">Sync</button><button class="ghost" data-go="ooff">${armed==='ooff'?'Tap again':'Disconnect'}</button></div>`:`<button class="sec" data-go="oon" ${ouraBase()?'':'disabled style="opacity:.4"'}>Connect</button>`}</div></div>
+ ${notifCard()}
  <div class="card row sb"><div><h3>Workout history</h3><span class="sm mut">Every session, plus backup and restore</span></div><button class="sec" data-go="hist">Open</button></div>
  <div class="card"><h3>Targets</h3><form id="gF" class="grid2">
  ${[['steps','Daily steps'],['kcal','Daily calories'],['p','Daily protein (g)'],['fib','Daily fibre (g)'],['water','Daily water (ml)'],['w','Goal weight (kg)']].map(([k,n])=>`<div><label for="g_${k}">${n}</label><input id="g_${k}" name="${k}" type="number" inputmode="decimal" step="any" value="${esc(G[k])}"></div>`).join('')}
@@ -685,6 +692,43 @@ async function ouraSync(force){const b=ouraBase();if(!S.oura||!b||ouraBusy)retur
   const was=S.oura.linked;S.oura.linked=true;S.oura.last=Date.now();save();if(!was)toast('Oura connected');if(view==='home'||view==='prog')render()
  }catch(e){}finally{ouraBusy=false}}
 
+
+/* ---------- notifications ---------- */
+const NDEF={morning:{on:1,t:'07:30'},water:{on:1,t:['11:00','14:00','17:00']},workout:{on:1,t:'17:30',days:[1,3,5]},evening:{on:1,t:'18:00'},checkin:{on:1,t:'09:00'},habits:{on:1,t:'21:00'}};
+S.notif=S.notif||{on:false,prefs:JSON.parse(JSON.stringify(NDEF))};
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const nid=()=>{if(!S.notif.id){S.notif.id=Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>(x%36).toString(36)).join('');save()}return S.notif.id};
+try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+const post=(path,body)=>fetch(ouraBase()+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+const u8=b=>{const s=atob(b.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((b.length+3)%4));return Uint8Array.from(s,c=>c.charCodeAt(0))};
+async function notifOn(){
+ if(!ouraBase()){toast('Needs the Cloudflare link first');return}
+ if(!standalone()){toast('Open the app from your Home Screen first');return}
+ try{const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Notifications were not allowed');return}
+  const reg=await navigator.serviceWorker.ready;const {key}=await (await fetch(ouraBase()+'/vapid')).json();
+  const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)});
+  await (await caches.open('cfg')).put('cfg',new Response(JSON.stringify({base:ouraBase(),id:nid()})));
+  const r=await post('/subscribe',{id:nid(),sub:sub.toJSON(),prefs:S.notif.prefs});if(!r.ok)throw 0;
+  S.notif.on=true;save();syncState(true);render();toast('Notifications on');
+ }catch(e){toast("Couldn't turn notifications on. Try again in a moment.")}}
+async function notifOff(){try{const reg=await navigator.serviceWorker.ready;const s=await reg.pushManager.getSubscription();s&&await s.unsubscribe();post('/unsubscribe',{id:nid()})}catch(e){}S.notif.on=false;save();render();toast('Notifications off')}
+let prefT;function pushPrefs(){clearTimeout(prefT);prefT=setTimeout(()=>{if(S.notif.on&&ouraBase())post('/prefs',{id:nid(),prefs:S.notif.prefs}).catch(()=>{})},800)}
+let stT;function syncState(now){if(!S.notif.on||!ouraBase())return;clearTimeout(stT);stT=setTimeout(()=>{const t=today(),dw=new Date().getDay();
+ const left=(S.habits||[]).filter(r=>sched(r,t)&&!hDone(r,t)).map(r=>r.n);
+ post('/state',{id:nid(),state:{d:t,gm:S.gm===t,ge:S.ge===t,water:+S.water[t]||0,waterGoal:G.water,wkToday:S.sessions.some(x=>x.date===t),wkWeek:week(0).length,next:D[nextType()].name,ck:dw!==6||ckDone(0),habitsLeft:left}}).catch(()=>{})},now?0:2500)}
+function notifCard(){const P=S.notif.prefs,on=S.notif.on;
+ const row=(k,lab,inner)=>`<div class="nrow"><button class="chip ${P[k].on?'on':''}" data-ntog="${k}" aria-pressed="${!!P[k].on}">${P[k].on?'On':'Off'}</button><div style="flex:1"><b>${lab}</b>${inner}</div></div>`;
+ const tm=(k,i)=>`<input type="time" data-ntime="${k}${i!=null?'.'+i:''}" value="${esc(i!=null?P[k].t[i]:P[k].t)}" aria-label="Time">`;
+ let body;
+ if(!ouraBase())body='<p class="sm mut">Switches on with the Cloudflare link (the same setup as Oura).</p>';
+ else if(!standalone())body='<p class="sm mut">iPhones only allow notifications for apps opened from the Home Screen. In Safari tap Share, then Add to Home Screen, and open it from there.</p>';
+ else if(!on)body='<p class="sm mut">Gentle reminders for the morning, water, workouts, the evening routine, Saturday check-in and daily habits. Reminders skip themselves when you\'ve already done the thing.</p><button class="pri" style="width:100%" data-go="non">Turn on notifications</button>';
+ else body=`${row('morning','Good morning',tm('morning'))}${row('water','Water reminders',`<div class="row" style="flex-wrap:wrap">${P.water.t.map((x,i)=>tm('water',i)).join('')}</div><span class="sm mut">Only if you're under target</span>`)}
+ ${row('workout','Workout reminder',`${tm('workout')}<div class="dw" style="max-width:300px">${[1,2,3,4,5,6,0].map(d=>`<button class="${P.workout.days.includes(d)?'on':''}" data-nday="${d}">${'SMTWTFS'[d]}</button>`).join('')}</div><span class="sm mut">Skipped once you've trained that day</span>`)}
+ ${row('evening','Good evening',tm('evening'))}${row('checkin','Saturday check-in',tm('checkin'))}${row('habits','Daily habits left',tm('habits'))}
+ <div class="row" style="margin-top:10px"><button class="sec" style="flex:1" data-go="ntest">Send a test</button><button class="ghost" style="flex:1" data-go="noff">${armed==='noff'?'Tap again':'Turn off'}</button></div>`;
+ return `<div class="card"><div class="row sb"><h3>Notifications</h3><span class="sm mut">${on?'On':'Off'}</span></div>${body}</div>`}
+
 let lastView=null;
 function render(){if(view===lastView)app.classList.remove('enter','slow');header();if(view!=='work')lastStep=-1;document.body.classList.toggle('focus',view==='gm');if(view!=='routine'&&view!=='gm')rdraft=null;
  if(view==='gm')gm();else if(view==='routine')routine();else if(view==='food')food();else if(view==='habits')habits();else if(view==='add')addView();else if(view==='work'&&S.active)work();else if(view==='hist')hist();else if(view==='prog')prog();else if(view==='meas')meas();else{view='home';home()}
@@ -715,6 +759,7 @@ app.addEventListener('input',ev=>{const x=ev.target;
  if(x.id==='fG'&&fAdd.pick){fAdd.g=x.value;const v=calc(fAdd.pick,+x.value||0);$('pK').textContent=Math.round(v.kcal);$('pP').textContent=v.p;$('pCF').textContent=`Carbs ${v.c} g · Fat ${v.f} g · Fibre ${v.fb} g`;const sv=$('fS');if(sv)sv.value=+((+x.value||0)/unitOf(fAdd.pick)).toFixed(2);syncSv();return}
  if(x.id==='fS'&&fAdd.pick){const g=+(Math.max(0,+x.value||0)*unitOf(fAdd.pick)).toFixed(1);fAdd.g=g;$('fG').value=g;const v=calc(fAdd.pick,g);$('pK').textContent=Math.round(v.kcal);$('pP').textContent=v.p;$('pCF').textContent=`Carbs ${v.c} g · Fat ${v.f} g · Fibre ${v.fb} g`;syncSv();return}if(x.dataset.f&&S.active){S.active.ex[x.dataset.e].sets[x.dataset.s][x.dataset.f]=x.value;save()}});
 app.addEventListener('change',ev=>{const x=ev.target;
+ if(x.dataset.ntime){const[k,i]=x.dataset.ntime.split('.'),P=S.notif.prefs[k];if(i!=null)P.t[+i]=x.value;else P.t=x.value;save();pushPrefs();return}
  if(x.dataset.rn!=null&&rdraft){rdraft[x.dataset.rn].n=x.value.trim()||rdraft[x.dataset.rn].n;return}
  if(x.dataset.lv!=null){const e=S.active.ex[x.dataset.lv];e.lvl=+x.value;S.levels[e.id]=+x.value;save()}
  if(x.dataset.d){const k=x.dataset.d,v=x.value===''?null:Math.max(0,+x.value);
@@ -773,6 +818,11 @@ app.addEventListener('click',ev=>{
   save();view='food';render();scrollTo(0,0);toast(fAdd.edit?'Saved':'Added to '+Object.fromEntries(MEALS)[fAdd.meal].toLowerCase());return}
  if(g==='fdel'){if(armed==='fdel'){S.food[sel]=fdOf(sel).filter(x=>x.id!==fAdd.edit);armed=null;save();view='food';render();toast('Removed')}else{armed='fdel';render()}return}
  if(g==='oon'){ouraConnect();return}
+ if(g==='non'){notifOn();return}
+ if(g==='noff'){if(armed==='noff'){armed=null;notifOff()}else{armed='noff';render()}return}
+ if(g==='ntest'){post('/test',{id:nid()}).then(r=>toast(r.ok?'Test sent':'Test failed')).catch(()=>toast('Test failed'));return}
+ if(b.dataset.ntog){const P=S.notif.prefs[b.dataset.ntog];P.on=P.on?0:1;save();pushPrefs();render();return}
+ if(b.dataset.nday){const P=S.notif.prefs.workout,d=+b.dataset.nday;P.days=P.days.includes(d)?P.days.filter(x=>x!==d):[...P.days,d];save();pushPrefs();render();return}
  if(g==='osync'){ouraSync(true).then(()=>toast('Synced'));return}
  if(g==='ooff'){if(armed==='ooff'){const b2=ouraBase();try{fetch(b2+'/disconnect?key='+S.oura.key)}catch(e){}S.oura=null;armed=null;save();render();toast('Oura disconnected')}else{armed='ooff';render()}return}
  if(b.dataset.sugg){rdraft.push({id:(rKind==='e'?'e':rKind==='a'?'h':'')+Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:b.dataset.sugg,days:[0,1,2,3,4,5,6],since:today()});render();return}
