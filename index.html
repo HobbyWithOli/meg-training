@@ -184,6 +184,11 @@ body.focus header,body.focus nav.tab{display:none}body.focus #app{padding-top:en
 .cbox{background:var(--card);border-radius:28px;padding:28px 24px;text-align:center;max-width:360px;width:100%;animation:fade .4s ease both}
 .cbox h2{font-size:28px;margin:6px 0}.cbox p{color:var(--mut);margin:0 0 18px}.cbox button{width:100%}
 .cbig{font:700 88px/1 'Inter Tight',sans-serif;background:linear-gradient(135deg,#c8f43c,#62b6ec 60%,#f9a8d4);-webkit-background-clip:text;background-clip:text;color:transparent}
+#wsheet{position:fixed;inset:0;background:rgba(18,19,16,.4);z-index:22;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .3s}
+#wsheet.on{opacity:1;pointer-events:auto}
+.sh{background:var(--card);width:100%;max-width:640px;margin:0 auto;border-radius:26px 26px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(30px);transition:transform .3s}
+#wsheet.on .sh{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--ln);margin:0 auto 12px}
 .nrow{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--ln)}.nrow b{display:block;margin-bottom:4px}.nrow input[type=time]{width:auto;min-width:110px;margin:0 6px 6px 0}
 .hab{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--ln)}.hab:last-child{border:0}.hab b{display:block}
 .hab.off{opacity:.55}.hab .tick:disabled{opacity:.4}
@@ -207,6 +212,7 @@ body.focus header,body.focus nav.tab{display:none}body.focus #app{padding-top:en
 </nav>
 <div id="rest"><div class="wrap"><span class="sm">Rest</span><b id="rt">1:30</b><button id="rAdd">+15s</button><button id="rSkip">Skip</button></div></div>
 <div id="toast"></div>
+<div id="wsheet"></div>
 <div id="cele" role="dialog" aria-label="Milestone"></div>
 <div id="scan" role="dialog" aria-label="Barcode scanner"><video id="scanV" playsinline muted></video><div class="sbox"></div>
  <div class="sbar"><p id="scanMsg">Starting camera…</p><form id="bcF" class="row"><input id="bcIn" inputmode="numeric" placeholder="Or type the barcode number" aria-label="Barcode number"><button class="sec">Look up</button></form><button class="ghost" id="scanX" style="width:100%;margin-top:8px;color:#fff;border-color:rgba(255,255,255,.4)">Close</button></div></div>
@@ -326,8 +332,8 @@ function home(){
  <div class="row sm" style="flex-wrap:wrap"><span class="mut">Or:</span>${ORDER.filter(k=>k!==nt).map(k=>`<button class="ghost" style="min-height:40px" data-start="${k}">${done.includes(k)?'✓ ':''}${D[k].name}</button>`).join('')}</div></div>`}<div class="sl next"><span class="k2">Pilates this week</span><h2>${ckDone(0)?pilW(0)+' of 2':'Saturday'}</h2><span class="mut sm" style="margin-top:-6px">${ckDone(0)?(pilW(0)>=2?'Target hit ✓':'Target is 2 classes a week'):'Counted at your Saturday check-in'}</span>
  <div class="row"><button class="pri" style="flex:1" data-go="meas">${ckDone(0)?'Edit check-in':'Open check-in'}</button></div></div></div><div class="dots" id="hd"><i class="on"></i><i></i></div></div>
  <section class="bento">
-  <button class="tile c lime span2" ${S.oura&&S.oura.linked?'data-go="osync"':'data-focus="fSteps"'}><span class="k">Steps <span>${S.stepSrc[sel]==='oura'?'Oura':'›'}</span></span><span class="orb" style="--sc:${(.55+.75*pct).toFixed(2)}"></span><span><span class="v">${st.toLocaleString('en-GB')}</span><br><span class="s">of ${G.steps.toLocaleString('en-GB')} ${sel===t?'today':nice(sel)}</span></span></button>
-  <button class="tile" data-focus="fW"><span class="k">Weight <span>›</span></span><span><span class="v">${d.w??'–'}<small> kg</small></span><br><span class="s">${w7?'7-day avg '+w7.toFixed(1):'Weigh in each morning'}</span></span></button>
+  <button class="tile c lime span2" ${S.oura&&S.oura.linked?'data-go="osync"':'data-go="wsheet"'}><span class="k">Steps <span>${S.stepSrc[sel]==='oura'?'Oura':'›'}</span></span><span class="orb" style="--sc:${(.55+.75*pct).toFixed(2)}"></span><span><span class="v">${st.toLocaleString('en-GB')}</span><br><span class="s">of ${G.steps.toLocaleString('en-GB')} ${sel===t?'today':nice(sel)}</span></span></button>
+  <button class="tile" data-go="wsheet"><span class="k">Weight <span>›</span></span><span><span class="v">${d.w??'–'}<small> kg</small></span><br><span class="s">${w7?'7-day avg '+w7.toFixed(1):'Weigh in each morning'}</span></span></button>
   <div class="tile c mint span2"><span class="k">Weekly goal</span><span><span class="v">${Math.min(week(0).length,3)}/3</span><br><span class="s">workouts this week</span></span>
    <span><span class="mini">${wk.map(k=>`<i class="${steps(k)>=G.steps?'hit':''}" style="height:${Math.max(6,steps(k)/wmx*100)}%"></i>`).join('')}</span><span class="days">${'MTWTFSS'.split('').map(x=>`<span>${x}</span>`).join('')}</span><span class="s">Steps: dark bars hit goal</span></span></div>
   <div class="tile sw"><div class="swipe" data-dots="cd">
@@ -351,13 +357,6 @@ function home(){
 
 
 
- <div class="card"><div class="row sb"><button class="ghost" data-go="prev" aria-label="Previous day" style="padding:0 16px">‹</button><h3>${sel===t?'Log today':nice(sel)}</h3><button class="ghost" data-go="nextd" aria-label="Next day" style="padding:0 16px" ${sel>=t?'disabled style="opacity:.3"':''}>›</button></div>
- <div class="grid2">
-  ${S.oura&&S.oura.linked?'':`<div><label for="fSteps">Steps</label><input id="fSteps" data-d="steps" type="number" inputmode="numeric" min="0" value="${esc(S.steps[sel]??'')}"></div>`}
-  <div><label for="fW">Weight (kg)</label><input id="fW" data-d="w" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(d.w??'')}"></div>
-  ${fdOf(sel).length?`<button class="ghost" style="grid-column:1/-1;justify-content:space-between;display:flex;align-items:center" data-go="food"><span>Food diary: ${kc(sel).toLocaleString()} kcal · ${pr(sel)} g protein · ${fbr(sel)} g fibre</span><span>›</span></button>`:`<div><label for="fK">Calories</label><input id="fK" data-d="kcal" type="number" inputmode="numeric" min="0" value="${esc(d.kcal??'')}"></div>
-  <div><label for="fP">Protein (g)</label><input id="fP" data-d="p" type="number" inputmode="numeric" min="0" value="${esc(d.p??'')}"></div><div><label for="fFb">Fibre (g)</label><input id="fFb" data-d="fib" type="number" inputmode="numeric" min="0" value="${esc(d.fib??'')}"></div>`}
- </div><p class="sm mut" style="margin:8px 0 0">Saves as you type. Arrows to fill in an earlier day. ${S.oura&&S.oura.linked?'Steps come from Oura.':''} Log food in the Food tab for full tracking.</p></div>
 
  <div class="card"><div class="row sb"><h3>Recent workouts</h3><button class="lnk" data-go="hist">See all</button></div>
  <div class="chips">${[['all','All'],...ORDER.map(k=>[k,D[k].name])].map(([k,n])=>`<button class="chip ${filt===k?'on':''}" data-filt="${k}">${n}</button>`).join('')}</div>
@@ -813,6 +812,23 @@ function checkGoals(){const t=today();if(view==='gm'&&gmSteps[gmI]!=='done'&&!ce
 }
 let cgT;const goalCheckSoon=()=>{clearTimeout(cgT);cgT=setTimeout(()=>{try{checkGoals()}catch(e){}},500)};
 
+
+/* weigh-in sheet */
+let wsDay=null;
+function openWSheet(){wsDay=today();drawWSheet();$('wsheet').classList.add('on')}
+function closeWSheet(){$('wsheet').classList.remove('on')}
+function drawWSheet(){const k=wsDay,t=today(),d=day(k),prev=[...Object.keys(S.days)].filter(x=>x<k&&S.days[x].w).sort().pop(),noOura=!(S.oura&&S.oura.linked);
+ $('wsheet').innerHTML=`<div class="sh" role="dialog" aria-label="Weigh-in"><div class="grab"></div>
+ <div class="row sb"><button class="ghost ib" data-ws="-1" aria-label="Previous day">‹</button><div style="text-align:center"><h3>Weigh-in</h3><span class="sm mut">${k===t?'Today':nice(k)}</span></div><button class="ghost ib" data-ws="1" aria-label="Next day" ${k>=t?'disabled':''}>›</button></div>
+ <div class="wbig"><input id="wsW" type="number" inputmode="decimal" step="0.1" min="0" placeholder="${esc(prev?S.days[prev].w:'0.0')}" value="${esc(d.w??'')}" aria-label="Weight in kg"><span>kg</span></div>
+ ${prev?`<p class="sm mut" style="text-align:center;margin:0 0 12px">Last: ${S.days[prev].w} kg on ${short(prev)}</p>`:''}
+ ${noOura?`<label class="sm mut" for="wsS" style="font-weight:600">Steps</label><input id="wsS" type="number" inputmode="numeric" min="0" value="${esc(S.steps[k]??'')}" style="margin-bottom:12px">`:''}
+ <div class="row"><button class="pri" style="flex:2" data-ws="save">Save</button><button class="ghost" style="flex:1" data-ws="close">Close</button></div></div>`}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-ws]');if(!b){if(ev.target.id==='wsheet')closeWSheet();return}const v=b.dataset.ws;
+ if(v==='close'){closeWSheet();return}
+ if(v==='save'){const w=$('wsW').value,ss=$('wsS'),k=wsDay,d=S.days[k]=S.days[k]||{};if(w==='')delete d.w;else d.w=Math.max(0,+w);if(ss){if(ss.value==='')delete S.steps[k];else S.steps[k]=Math.max(0,Math.round(+ss.value))}save();closeWSheet();render();toast('Saved');return}
+ wsDay=shift(wsDay,+v);if(wsDay>today())wsDay=today();drawWSheet()});
+
 let lastView=null;
 function render(){if(view===lastView)app.classList.remove('enter','slow');header();if(view!=='work')lastStep=-1;document.body.classList.toggle('focus',view==='gm');if(view!=='routine'&&view!=='gm')rdraft=null;
  if(view==='gm')gm();else if(view==='routine')routine();else if(view==='food')food();else if(view==='habits')habits();else if(view==='add')addView();else if(view==='work'&&S.active)work();else if(view==='hist')hist();else if(view==='prog')prog();else if(view==='meas')meas();else{view='home';home()}
@@ -886,6 +902,7 @@ app.addEventListener('click',ev=>{
  if(b.dataset.fmeal){fAdd.meal=b.dataset.fmeal;render();return}
  if(b.dataset.fedit){const e=fdOf(sel).find(x=>x.id===b.dataset.fedit);if(!e)return;fAdd={...fAdd,meal:e.meal,edit:e.id,res:null,err:''};armed=null;view='add';if(e.q){fAdd.mode='quick';render();scrollTo(0,0)}else pickFood(e.src,e.g);return}
  if(b.dataset.fcopy){const m=b.dataset.fcopy,L=S.food[sel]=S.food[sel]||[];fdOf(shift(sel,-1)).filter(e=>e.meal===m).forEach(e=>L.push({...e,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)}));save();render();toast('Copied from yesterday');return}
+ if(g==='wsheet'){openWSheet();return}
  if(g==='food'){view='food';armed=null;render();scrollTo(0,0);return}
  if(g==='scan'){startScan();return}
  if(g==='coffee'){fAdd.mode='coffee';render();scrollTo(0,0);return}
