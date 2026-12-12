@@ -472,10 +472,13 @@ function hist(){
 }
 
 let lastList=[];
-function listHtml(L){return L.length?L.map((x,i)=>`<button class="fe" data-fpick="${i}"><span><b>${esc(x.n)}</b><span class="sm mut">${esc(x.b||'')}${x.b?' · ':''}${x.serv?esc(x.serv[0])+' '+x.serv[1]+' g':'per 100 g'}</span></span><span class="sm" style="text-align:end"><b>${Math.round(x.per.kcal*(x.serv?x.serv[1]:100)/100)}</b> kcal<br><span class="mut">${(x.per.p*(x.serv?x.serv[1]:100)/100).toFixed(1)} g P</span></span></button>`).join(''):`<p class="mut sm">${fAdd.tab==='gousto'&&fAdd.res==null?(GOUSTO?'No Gousto recipes match that.':'Loading Gousto recipes…'):fAdd.res!=null?'Nothing found. Try fewer words, turn off UK only, or create it.':fAdd.tab==='mine'?'Foods you create show here.':'Foods you add show here for next time.'}</p>`}
-let GOUSTO=null,gLoading=null;
-function loadGousto(){if(GOUSTO||gLoading)return gLoading;gLoading=fetch('gousto.json').then(r=>r.json()).then(a=>{GOUSTO=a.map(r=>({id:'g'+r[7],n:r[0],b:'Gousto',per:{kcal:r[1],p:r[2],c:r[3],f:r[4],fb:r[5]},serv:['1 portion',r[6]],lc:r[0].toLowerCase()}));if(view==='add'&&fAdd.tab==='gousto'&&fAdd.mode==='list')render()}).catch(()=>{gLoading=null});return gLoading}
-const gMatch=(q,n=40)=>{if(!GOUSTO)return[];const w=(q||'').toLowerCase().split(/\s+/).filter(Boolean);const out=[];for(const r of GOUSTO){if(w.every(t=>r.lc.includes(t))){out.push(r);if(out.length>=n)break}}return out};
+function listHtml(L){return L.length?L.map((x,i)=>`<button class="fe" data-fpick="${i}"><span><b>${esc(x.n)}</b><span class="sm mut">${esc(x.b||'')}${x.b?' · ':''}${x.serv?esc(x.serv[0])+' '+x.serv[1]+' g':'per 100 g'}</span></span><span class="sm" style="text-align:end"><b>${Math.round(x.per.kcal*(x.serv?x.serv[1]:100)/100)}</b> kcal<br><span class="mut">${(x.per.p*(x.serv?x.serv[1]:100)/100).toFixed(1)} g P</span></span></button>`).join(''):`<p class="mut sm">${fAdd.tab==='gousto'&&fAdd.res==null?(GOUSTO?'No Gousto recipes match that. Try fewer words, like "cottage pie".':GERR?'Couldn\'t load Gousto recipes. Check your signal and tap the Gousto tab again.':'Loading Gousto recipes…'):fAdd.res!=null?'Nothing found. Try fewer words, turn off UK only, or create it.':fAdd.tab==='mine'?'Foods you create show here.':'Foods you add show here for next time.'}</p>`}
+let GOUSTO=null,gLoading=null,GERR=false;
+function loadGousto(){if(GOUSTO||gLoading)return gLoading;gLoading=fetch('gousto.json').then(r=>r.json()).then(a=>{GOUSTO=a.map(r=>({id:'g'+r[7],n:r[0],b:'Gousto',per:{kcal:r[1],p:r[2],c:r[3],f:r[4],fb:r[5]},serv:['1 portion',r[6]],lc:' '+norm(r[0])+' '}));if(view==='add'&&fAdd.tab==='gousto'&&fAdd.mode==='list')render()}).catch(()=>{gLoading=null;GERR=true;if(view==='add')render()});return gLoading}
+const STOP=new Set(['gousto','and','with','the','a','an','of','recipe','my']);
+const norm=t=>(t||'').toLowerCase().replace(/&/g,' and ').replace(/[’']/g,'').replace(/[^a-z0-9à-ÿ]+/g,' ').trim();
+const toks=q=>norm(q).split(' ').filter(t=>t&&!STOP.has(t));
+const gMatch=(q,n=40)=>{if(!GOUSTO)return[];const w=toks(q);if(!w.length)return GOUSTO.slice(0,n);const out=[];for(const r of GOUSTO){if(w.every(t=>r.lc.includes(t))){out.push(r);if(out.length>=n)break}}return out};
 const syncSv=()=>document.querySelectorAll('[data-fsv]').forEach(c=>c.classList.toggle('on',Math.abs((+fAdd.g||0)/unitOf(fAdd.pick)-(+c.dataset.fsv))<1e-6));
 /* ---------- food diary ---------- */
 const MEALS=[['b','Breakfast'],['l','Lunch'],['d','Dinner'],['s','Snacks']];
@@ -493,12 +496,12 @@ function fromOFF(p){const n=p.nutriments||{};let kcal=n['energy-kcal_100g'];if(!
  if(!(kcal>0)||kcal>900||!p.product_name)return null;const sq=+p.serving_quantity;
  return{id:'off'+p.code,code:p.code,n:String(p.product_name).trim(),b:brandTxt(p.brands)||'',per:{kcal:+kcal.toFixed(1),p:+(+n.proteins_100g||0).toFixed(1),c:+(+n.carbohydrates_100g||0).toFixed(1),f:+(+n.fat_100g||0).toFixed(1),fb:+(+n.fiber_100g||0).toFixed(1)},serv:sq>0&&sq<2000?['1 serving',sq]:null}}
 let fAdd={cf:{shop:"Gail's",drink:'latte',size:1,milk:'semi',syr:0,sug:0,cream:false,ovr:'',fav:true},meal:'b',q:'',res:null,busy:false,err:'',tab:'recent',pick:null,edit:null,uk:true,mode:'list'};
-const localMatch=q=>{const w=q.toLowerCase().split(/\s+/).filter(Boolean);return S.myfoods.concat(BASIC).filter(x=>w.every(t=>x.n.toLowerCase().includes(t))).concat(gMatch(q,8))};
-async function offSearch(q){fAdd.busy=true;fAdd.err='';fAdd.res=null;render();
+const localMatch=q=>{const w=toks(q);const g=gMatch(q,8);return S.myfoods.concat(BASIC).filter(x=>w.length&&w.every(t=>norm(x.n).includes(t))).concat(g)};
+async function offSearch(q){fAdd.busy=true;fAdd.err='';fAdd.res=null;render();try{await loadGousto()}catch(e){}
  try{const r=await fetch('https://search.openfoodfacts.org/search?'+new URLSearchParams({q:q+(fAdd.uk?' countries:"en:united-kingdom"':''),page_size:'30',fields:'code,product_name,brands,nutriments,serving_quantity',langs:'en'}));
   if(!r.ok)throw new Error(r.status);const d=await r.json();
   const seen=new Set();fAdd.res=(d.hits||[]).map(fromOFF).filter(x=>x&&!seen.has(x.n+x.b)&&seen.add(x.n+x.b)).slice(0,20);
-  fAdd.res=localMatch(q).concat(fAdd.res);
+  fAdd.res=localMatch(q).concat(fAdd.res);if(/gousto/i.test(q))fAdd.res.sort((a,b)=>(b.b==='Gousto')-(a.b==='Gousto'));
  }catch(e){fAdd.err="Couldn't reach the food database, so showing basic and saved foods only.";fAdd.res=localMatch(q)}
  fAdd.busy=false;if(view==='add')render()}
 async function offBarcode(code){
@@ -679,7 +682,7 @@ app.addEventListener('click',ev=>{
  if(b.dataset.cf){const c=fAdd.cf,k=b.dataset.cf;c[k]=k==='size'?+b.dataset.v:b.dataset.v;if(k==='drink'&&CF_DRINKS[c.drink][1].length===1)c.size=0;else if(k==='drink'&&c.size===0&&CF_DRINKS[c.drink][1].length>1)c.size=1;c.ovr='';render();return}
  if(b.dataset.cfs){const[k,dd]=b.dataset.cfs.split('.');fAdd.cf[k]=Math.max(0,Math.min(6,fAdd.cf[k]+(+dd)));render();return}
  if(b.dataset.cfc){fAdd.cf.cream=!fAdd.cf.cream;render();return}
- if(b.dataset.ftab){fAdd.tab=b.dataset.ftab;if(fAdd.tab==='gousto')loadGousto();render();if(fAdd.tab==='gousto'){const i=$('gQ');i&&i.focus()}return}
+ if(b.dataset.ftab){fAdd.tab=b.dataset.ftab;if(fAdd.tab==='gousto'){GERR=false;loadGousto()}render();if(fAdd.tab==='gousto'){const i=$('gQ');i&&i.focus()}return}
  if(b.dataset.fpick!=null){pickFood(lastList[+b.dataset.fpick]);return}
  if(b.dataset.fsv){fAdd.g=+(+b.dataset.fsv*unitOf(fAdd.pick)).toFixed(1);render();return}
  if(b.dataset.fmeal){fAdd.meal=b.dataset.fmeal;render();return}
