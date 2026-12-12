@@ -189,6 +189,18 @@ body.focus header,body.focus nav.tab{display:none}body.focus #app{padding-top:en
 .sh{background:var(--card);width:100%;max-width:640px;margin:0 auto;border-radius:26px 26px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(30px);transition:transform .3s}
 #wsheet.on .sh{transform:none}
 .grab{width:40px;height:5px;border-radius:3px;background:var(--ln);margin:0 auto 12px}
+.hem{width:44px;height:44px;flex:none;padding:0;border-radius:14px;background:var(--hc);font-size:22px;line-height:1}
+.hset{margin:10px 0 2px;padding:12px;border-radius:16px;background:var(--card)}.hl{display:block;font-size:12px;font-weight:700;color:var(--mut);margin:10px 0 6px}.hl:first-child{margin-top:0}
+.emos{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px}.emos button{min-height:38px;padding:0;font-size:20px;background:var(--bl);border-radius:12px}.emos button.on{box-shadow:inset 0 0 0 2px var(--ink)}
+.cols{display:flex;flex-wrap:wrap;gap:8px}.cols button{width:34px;height:34px;min-height:0;padding:0;border-radius:50%}.cols button.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.seg button{min-height:38px;padding:0 6px;font-size:14px;background:var(--bl);color:var(--ink)}.seg button.on{background:var(--blk);color:#fff}
+.wr{background:var(--bl);border-radius:18px;padding:12px 12px 10px;margin:8px 0}.wn{display:flex;align-items:center;gap:8px;font-size:15px;min-width:0}.we{font-size:20px;flex:none}
+.wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px;border-top:1px solid var(--ln);padding-top:8px}
+.wd button{background:none;padding:0;min-height:0;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--mut);font-size:12px;font-weight:500}
+.wd i{display:grid;place-items:center;width:34px;height:34px;max-width:100%;border-radius:50%;background:var(--card);font-style:normal;font-weight:800;color:var(--blk)}
+.wd .y i{background:var(--hc)}.wd .t small{color:var(--ink);font-weight:800}.wd .t:not(.y) i{box-shadow:inset 0 0 0 2px var(--hc)}.wd .off:not(.y) i{opacity:.45}.wd button:disabled i{opacity:.55}
+.hab .tick.on{background:var(--hc)}.hab .tick:not(.on){font-size:20px}.hc.on{background:var(--hc)}.gme{font-size:44px;line-height:1;margin:6px 0 -4px}
+.plan{display:grid;gap:12px}.plan .dw{margin-top:6px}.plan .dw button{min-height:40px}.plan b{font-size:15px}
 .nrow{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--ln)}.nrow b{display:block;margin-bottom:4px}.nrow input[type=time]{width:auto;min-width:110px;margin:0 6px 6px 0}
 .hab{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--ln)}.hab:last-child{border:0}.hab b{display:block}
 .hab.off{opacity:.55}.hab .tick:disabled{opacity:.4}
@@ -279,6 +291,19 @@ const ckDue=()=>{const dw=new Date().getDay(),co=ckOff();return (dw===6||dw===0|
 const ckDone=off=>S.pil[range(off)[0]]!=null;
 const full=off=>week(off).length>=3&&pilW(off)>=2;
 const streak=()=>{let n=full(0)?1:0;for(let i=1;i<300&&full(i);i++)n++;return n};
+const MOTI=[['Rest day','Recovery is where the strength gets built. Get your steps in.'],['Rest day','Easy one today: steps, water, a good stretch.'],['Recharge','Muscles grow on rest days. You earned this one.'],['Rest day','Showing up tomorrow starts with resting well today.'],['Day off','No workout today. Keep moving, keep it gentle.'],['Rest day','Consistency beats intensity. Today is part of the plan.'],['Recover','Hydrate, stretch, sleep well. Back at it next session.']];
+const moti=k=>MOTI[Math.floor(parse(k).getTime()/864e5)%MOTI.length];
+const planWeek=k=>{const m=(parse(k).getDay()+6)%7,d=parse(k);d.setDate(d.getDate()-m);return ds(d)};
+const planFor=k=>(S.plan||{})[planWeek(k)];
+const planToday=()=>{const p=planFor(today());if(!p)return null;const dw=new Date().getDay();return ORDER.find(x=>p[x]===dw)||'rest'};
+let planDraft=null,planWk=null;
+function planCard(){const p=planDraft;return `<div class="plan">${ORDER.map(x=>`<div><b>${D[x].name}</b> <span class="sm mut">${p[x]!=null?DSH[p[x]]:'Not this week'}</span><div class="dw">${[1,2,3,4,5,6,0].map(d=>{const other=ORDER.find(y=>y!==x&&p[y]===d);return `<button class="${p[x]===d?'on':''}" data-plan="${x}.${d}" aria-pressed="${p[x]===d}" aria-label="${D[x].name} on ${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d]}">${'SMTWTFS'[d]}${other?'<br><small style="font-size:9px">'+D[other].name+'</small>':''}</button>`}).join('')}</div></div>`).join('')}</div>`}
+function planInit(wk){planWk=wk;const prev=Object.keys(S.plan||{}).filter(k=>k<=wk).sort().pop();planDraft=Object.assign({},(S.plan||{})[wk]||(prev&&S.plan[prev])||{push:1,pull:3,legs:5})}
+function planSave(){S.plan=S.plan||{};S.plan[planWk]=Object.assign({},planDraft);Object.keys(S.plan).sort().slice(0,-12).forEach(k=>delete S.plan[k]);save()}
+function planView(){if(!planDraft)planInit(planWeek(today()));const wk=wkKeys(planWk);
+ app.innerHTML=`<div class="whead"><div><h2>Workout plan</h2><span class="mut sm">Week of ${short(wk[0])}</span></div><button class="ghost" data-go="home">Back</button></div>
+ <div class="card">${planCard()}<button class="pri" style="width:100%;margin-top:14px" data-go="plansave">Save plan</button><p class="sm mut" style="margin:10px 0 0">The home screen and the Workout widget show what's on for each day. Workout reminders follow these days too.</p></div>
+ <div class="row" style="justify-content:center"><button class="lnk" data-go="planwk" data-wk="${planWk===planWeek(today())?shift(planWeek(today()),7):planWeek(today())}">${planWk===planWeek(today())?'Plan next week':'Back to this week'}</button></div>`}
 const nextType=()=>{const done=week(0).map(s=>s.type),l=S.sessions.at(-1);const i=l?(ORDER.indexOf(l.type)+1)%3:0;for(let k=0;k<3;k++){const t=ORDER[(i+k)%3];if(!done.includes(t))return t}return ORDER[i]};
 const lastFor=id=>{for(let i=S.sessions.length-1;i>=0;i--){const e=S.sessions[i].ex.find(x=>x.id===id);if(e&&e.sets.length)return e}return null};
 const fmtSets=(e,d)=>e.sets.map(s=>(s.kg?s.kg+'kg×':'')+s.reps).join(', ')+(d.lv&&e.lvl!=null&&d.lv[e.lvl]?' · '+d.lv[e.lvl].split(' (')[0]:'');
@@ -310,14 +335,14 @@ function spark(vals){const v=vals.filter(x=>x!=null);if(v.length<2)return '';con
 function header(){
  const done=week(0).map(s=>s.type),pw=pilW(0);
  $('dt').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
- $('pips').innerHTML=ORDER.map(t=>`<span class="pip ${done.includes(t)?'on':''}">${done.includes(t)?'✓ ':''}${D[t].name}</span>`).join('');
+ const pl=planFor(today());$('pips').innerHTML=ORDER.map(t=>`<span class="pip ${done.includes(t)?'on':''}">${done.includes(t)?'✓ ':''}${D[t].name}${pl&&pl[t]!=null&&!done.includes(t)?' · '+DSH[pl[t]]:''}</span>`).join('');
  const n=streak();$('streak').textContent=`${week(0).length}/3 workouts this week`+(n?` · ${n}-week streak`:'');
  $('nHome').classList.toggle('on',view==='home'||view==='work'||view==='meas');$('nFood').classList.toggle('on',view==='food'||view==='add');$('nProg').classList.toggle('on',view==='prog'||view==='hist');$('nHab').classList.toggle('on',view==='habits'||view==='routine');
 }
 
 let filt='all';
 function home(){
- const nt=nextType(),done=week(0).map(s=>s.type),t=today(),d=day(sel),co=ckOff(),dw=new Date().getDay(),showCk=dw===6||(dw===0&&!ckDone(0))||co===1;
+ const pt=planToday(),nt=pt&&pt!=='rest'?pt:nextType(),done=week(0).map(s=>s.type),t=today(),d=day(sel),co=ckOff(),dw=new Date().getDay(),showCk=dw===6||(dw===0&&!ckDone(0))||co===1;
  const wk=range(0),st=steps(sel),pct=Math.min(1,st/G.steps);
  const w7=avgOf(lastN(7).map(k=>+day(k).w).filter(Boolean));
  const wmx=Math.max(G.steps,...wk.map(steps))||1;
@@ -327,9 +352,11 @@ function home(){
  const icc={push:'lime',pull:'mint',legs:'pink'};
  app.innerHTML=`
  <div class="card hero swh"><div class="swipe" data-dots="hd"> ${S.active?`<div class="sl next"><span class="k2">Workout in progress</span><h2>${D[S.active.type].name}</h2><div class="row"><button class="pri" style="flex:2" data-go="resume">Carry on</button>${cancel}</div></div>`:
- `<div class="sl next"><span class="k2">${S.sessions.some(x=>x.date===t)?'Done today ✓ · fancy another?':done.length>=3?'All three done · bonus session?':'Workout now'}</span><h2>${D[nt].name}</h2><span class="mut sm" style="margin-top:-6px">${D[nt].sub} · about 45 min with warm-up</span>
+ (pt==='rest'&&!S.sessions.some(x=>x.date===t)?`<div class="sl next"><span class="k2">No workout today</span><h2>${moti(t)[0]}</h2><span class="mut sm" style="margin-top:-6px">${moti(t)[1]}</span>
+ <div class="row sm" style="flex-wrap:wrap"><span class="mut">Train anyway:</span>${ORDER.map(k=>`<button class="ghost" style="min-height:40px" data-start="${k}">${done.includes(k)?'✓ ':''}${D[k].name}</button>`).join('')}</div>
+ <div class="row"><button class="sec" style="flex:1" data-go="plan">This week's plan</button></div></div>`:`<div class="sl next"><span class="k2">${S.sessions.some(x=>x.date===t)?'Done today ✓ · fancy another?':done.length>=3?'All three done · bonus session?':(pt?'Today · Workout now':'Workout now')}</span><h2>${D[nt].name}</h2><span class="mut sm" style="margin-top:-6px">${D[nt].sub} · about 45 min with warm-up</span>
  <div class="row"><button class="pri" style="flex:2" data-start="${nt}">Start ${D[nt].name}</button><button class="sec" style="flex:1" data-start="${nt}" data-quick="1">Quick 20</button></div>
- <div class="row sm" style="flex-wrap:wrap"><span class="mut">Or:</span>${ORDER.filter(k=>k!==nt).map(k=>`<button class="ghost" style="min-height:40px" data-start="${k}">${done.includes(k)?'✓ ':''}${D[k].name}</button>`).join('')}</div></div>`}<div class="sl next"><span class="k2">Pilates this week</span><h2>${ckDone(0)?pilW(0)+' of 2':'Saturday'}</h2><span class="mut sm" style="margin-top:-6px">${ckDone(0)?(pilW(0)>=2?'Target hit ✓':'Target is 2 classes a week'):'Counted at your Saturday check-in'}</span>
+ <div class="row sm" style="flex-wrap:wrap"><span class="mut">Or:</span>${ORDER.filter(k=>k!==nt).map(k=>`<button class="ghost" style="min-height:40px" data-start="${k}">${done.includes(k)?'✓ ':''}${D[k].name}</button>`).join('')}<button class="lnk" style="margin-left:auto" data-go="plan">${planFor(t)?'Plan':'Plan week'}</button></div></div>`)}<div class="sl next"><span class="k2">Pilates this week</span><h2>${ckDone(0)?pilW(0)+' of 2':'Saturday'}</h2><span class="mut sm" style="margin-top:-6px">${ckDone(0)?(pilW(0)>=2?'Target hit ✓':'Target is 2 classes a week'):'Counted at your Saturday check-in'}</span>
  <div class="row"><button class="pri" style="flex:1" data-go="meas">${ckDone(0)?'Edit check-in':'Open check-in'}</button></div></div></div><div class="dots" id="hd"><i class="on"></i><i></i></div></div>
  <section class="bento">
   <button class="tile c lime span2" ${S.oura&&S.oura.linked?'data-go="osync"':'data-go="wsheet"'}><span class="k">Steps <span>${S.stepSrc[sel]==='oura'?'Oura':'›'}</span></span><span class="orb" style="--sc:${(.55+.75*pct).toFixed(2)}"></span><span><span class="v">${st.toLocaleString('en-GB')}</span><br><span class="s">of ${G.steps.toLocaleString('en-GB')} ${sel===t?'today':nice(sel)}</span></span></button>
@@ -349,7 +376,7 @@ function home(){
    const dn=L.filter(([r])=>hDone(r,t)).length;
    return `<div class="tile wide hw"><div class="row sb" style="width:100%"><span class="k" style="width:auto">Today's habits</span><span class="s">${L.length?dn+' of '+L.length+' done':'Nothing scheduled today'}</span></div>
    ${L.length?`<span class="mtr" style="height:8px;display:block;width:100%"><i class="${dn===L.length?'full':''}" style="width:${dn/L.length*100}%"></i></span>`:''}
-   <div class="hchips">${L.map(([r,k])=>{const d=hDone(r,t),cnt=isAny(r)&&r.target&&!d;return `<button class="hc ${d?'on':''} k${k}" ${cnt?`data-hst="${r.id}.1"`:`data-htick="${r.id}"`}>${d?'✓ ':''}${esc(r.n)}${isAny(r)&&r.target?` <span>${hVal(r,t)}/${r.target}</span>`:''}</button>`}).join('')}</div>
+   <div class="hchips">${L.map(([r,k])=>{const d=hDone(r,t),cnt=isAny(r)&&r.target&&!d;return `<button class="hc ${d?'on':''} k${k}" style="--hc:${hC(r)}" ${cnt?`data-hst="${r.id}.1"`:`data-htick="${r.id}"`}>${d?'✓ ':hE(r)+' '}${esc(r.n)}${isAny(r)&&r.target?` <span>${hVal(r,t)}/${r.target}</span>`:''}</button>`}).join('')}</div>
    <button class="lnk" data-go="habits" style="align-self:flex-start">Open habits</button></div>`})()}
  </section>
 
@@ -425,49 +452,69 @@ function meas(){
 const SUGG={a:[],m:['Glass of water','Make the bed','Vitamins','Skincare','Stretch for 5 minutes','Morning walk','Protein breakfast','Plan the day'],e:['Skincare','Stretch for 5 minutes','Prep tomorrow\'s food','Tidy for 10 minutes','Read','No screens in bed','Magnesium','Lay out gym kit','Journal','Floss']};
 let rKind='m';const rList=k=>k==='e'?S.eroutine:k==='a'?S.habits:S.routine;
 const HSUGG=[['Read',10,'pages'],['Meditate',10,'minutes'],['Practise ballet',15,'minutes'],['Floss',0,''],['No sweets',0,''],['Duolingo',1,'lesson'],['Call someone you love',0,''],['Stretch',10,'minutes']];
-let rdraft=null;
+let rdraft=null,rOpen=-1;
 function routineEd(){
  if(!rdraft)rdraft=JSON.parse(JSON.stringify(rList(rKind)||[]));
  const have=rdraft.map(r=>r.n.toLowerCase());
  return `<form id="rAdd" class="row"><input id="rNew" placeholder="Add a step" aria-label="New routine step" maxlength="60"><button class="sec">Add</button></form>
  ${rKind==='a'?`<div class="chips">${HSUGG.filter(x=>!have.includes(x[0].toLowerCase())).map((x,i)=>`<button class="chip" data-hsugg="${HSUGG.indexOf(x)}">+ ${esc(x[0])}${x[1]?' '+x[1]+' '+x[2]:''}</button>`).join('')}</div>`:''}<div class="chips">${SUGG[rKind].filter(x=>!have.includes(x.toLowerCase())).map(x=>`<button class="chip" data-sugg="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div>
- ${rdraft.length?rdraft.map((r,i)=>`<div class="rit"><div class="row"><span class="rn">${i+1}</span><input data-rn="${i}" value="${esc(r.n)}" aria-label="Step name"><button class="ghost ib" data-rmv="${i}.-1" aria-label="Move up" ${i?'':'disabled'}>↑</button><button class="ghost ib" data-rmv="${i}.1" aria-label="Move down" ${i<rdraft.length-1?'':'disabled'}>↓</button><button class="ghost ib" data-rdel="${i}" aria-label="Remove">✕</button></div>
- ${rKind==='a'?`<div class="row" style="margin-top:8px"><span class="sm mut" style="flex:none">Daily target</span><input data-rtg="${i}" type="number" inputmode="numeric" min="0" placeholder="None" value="${esc(r.target||'')}" aria-label="Daily target number" style="width:90px;flex:none"><input data-run="${i}" placeholder="pages, minutes…" value="${esc(r.unit||'')}" aria-label="Unit" maxlength="20"></div>`:''}
- <div class="dw">${[1,2,3,4,5,6,0].map(d=>`<button class="${r.days.includes(d)?'on':''}" data-rday="${i}.${d}" aria-pressed="${r.days.includes(d)}" aria-label="${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d]}">${'SMTWTFS'[d]}</button>`).join('')}</div></div>`).join(''):'<p class="mut sm">No steps yet. Add your own or tap a suggestion.</p>'}
- <p class="sm mut">${rKind==='a'?'Leave the target empty for a simple yes/no habit, or set one like 10 pages.':'Steps show in this order each '+(rKind==='e'?'evening':'morning')+'.'} Tap the letters to pick which days each step happens.</p>
+ ${rdraft.length?rdraft.map((r,i)=>{const op=rOpen===i,m=hMode(r);return `<div class="rit"><div class="row"><button class="hem" style="--hc:${hC(r)}" data-ropen="${i}" aria-label="Emoji, colour and how often" aria-expanded="${op}">${hE(r)}</button><input data-rn="${i}" value="${esc(r.n)}" aria-label="Name" maxlength="60"><button class="ghost ib" data-rmv="${i}.-1" aria-label="Move up" ${i?'':'disabled'}>↑</button><button class="ghost ib" data-rmv="${i}.1" aria-label="Move down" ${i<rdraft.length-1?'':'disabled'}>↓</button><button class="ghost ib" data-rdel="${i}" aria-label="Remove">✕</button></div>
+ ${op?`<div class="hset"><span class="hl">Emoji</span><div class="emos">${HEMO.map(e=>`<button class="${hE(r)===e?'on':''}" data-remo="${i}" data-e="${e}" aria-label="${e}">${e}</button>`).join('')}</div>
+ <input data-remc="${i}" placeholder="Or type any emoji" maxlength="8" style="margin-top:6px" aria-label="Custom emoji">
+ <span class="hl">Colour</span><div class="cols">${HCOL.map((c,j)=>`<button class="${hC(r)===c?'on':''}" style="background:${c}" data-rcol="${i}.${j}" aria-label="Colour ${j+1}"></button>`).join('')}</div>
+ <span class="hl">How often</span><div class="seg">${[['all','Every day'],['wkd','Weekdays'],['days','Pick days'],['per','Times a week']].map(([k,n])=>`<button class="${m===k?'on':''}" data-rfq="${i}.${k}">${n}</button>`).join('')}</div>
+ ${m==='days'?`<div class="dw">${[1,2,3,4,5,6,0].map(d=>`<button class="${r.days.includes(d)?'on':''}" data-rday="${i}.${d}" aria-pressed="${r.days.includes(d)}" aria-label="${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d]}">${'SMTWTFS'[d]}</button>`).join('')}</div>`:''}
+ ${m==='per'?`<div class="row" style="margin-top:8px"><button class="ghost ib" data-rper="${i}.-1" aria-label="Fewer">−</button><b style="min-width:7.5em;text-align:center">${hFreq(r)}</b><button class="ghost ib" data-rper="${i}.1" aria-label="More">+</button><span class="sm mut">any days</span></div>`:''}
+ ${rKind==='a'?`<span class="hl">Daily target</span><div class="row"><input data-rtg="${i}" type="number" inputmode="numeric" min="0" placeholder="None" value="${esc(r.target||'')}" aria-label="Daily target number" style="width:90px;flex:none"><input data-run="${i}" placeholder="pages, minutes…" value="${esc(r.unit||'')}" aria-label="Unit" maxlength="20"></div>`:''}
+ <button class="sec" style="width:100%;margin-top:10px" data-ropen="${i}">Done</button></div>`:`<button class="lnk sm" style="margin:4px 0 0 52px" data-ropen="${i}">${hFreq(r)}${r.target?' · '+r.target+' '+esc(r.unit||''):''} · change</button>`}</div>`}).join(''):'<p class="mut sm">Nothing yet. Add your own or tap a suggestion.</p>'}
+ <p class="sm mut">Tap the emoji to change its look and how often it happens.${rKind==='a'?' Leave the target empty for a simple yes/no habit.':' Steps show in this order each '+(rKind==='e'?'evening':'morning')+'.'}</p>
  <button class="pri" style="width:100%;font-size:18px" data-go="rsave">Save routine</button>`}
 function routine(){app.innerHTML=`<div class="whead"><div><h2>${rKind==='a'?'Daily habits':(rKind==='e'?'Evening':'Morning')+' routine'}</h2><span class="mut sm">${rKind==='a'?'Things to do any time of day':'Shown one card at a time each '+(rKind==='e'?'evening from 6pm':'morning')}</span></div><button class="ghost" data-go="habits">Back</button></div><div class="card">${routineEd()}</div>`}
 
 
 /* habits */
-const sched=(r,k)=>(!r.since||k>=r.since)&&r.days.includes(parse(k).getDay());
+const HCOL=['#c8f43c','#62b6ec','#f6a5cf','#8fe0bb','#ffd84d','#b9a7f5','#ffa45c','#ff8f8f'];
+const HEMO=['💧','📖','🧘','🤸','🛏️','🧴','💊','🚶','📓','🦷','📵','🩰','🧹','🥗','🍳','🗓️','🏋️','😴','☀️','🌙','✨','💪','🎧','🌱','❤️','🧠','🍎','🚿','🦉','📞'];
+const EGUESS=[[/water|drink/,'💧'],[/read|book|pages/,'📖'],[/medit|breath/,'🧘'],[/stretch|yoga/,'🤸'],[/\bbed\b/,'🛏️'],[/skin|face/,'🧴'],[/vitamin|magnes|pill|supplement/,'💊'],[/walk|steps/,'🚶'],[/journal|write/,'📓'],[/floss|teeth/,'🦷'],[/phone|screen/,'📵'],[/ballet|dance/,'🩰'],[/tidy|clean/,'🧹'],[/prep|food|lunch/,'🥗'],[/breakfast|protein/,'🍳'],[/plan/,'🗓️'],[/gym|kit|workout/,'🏋️'],[/sleep/,'😴'],[/duolingo|lesson|french|spanish/,'🦉'],[/call|friend|love/,'📞'],[/sweet|sugar/,'🍬'],[/shower/,'🚿']];
+const hE=r=>r.e||(EGUESS.find(([re])=>re.test(r.n.toLowerCase()))||[0,'✨'])[1];
+const hC=r=>r.c||HCOL[[...r.id].reduce((a,ch)=>a+ch.charCodeAt(0),0)%HCOL.length];
+const DSH=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const hMode=r=>r.per?'per':r.fm==='days'?'days':r.days.length===7?'all':(r.days.length===5&&![0,6].some(d=>r.days.includes(d)))?'wkd':'days';
+const hFreq=r=>r.per?(r.per===1?'Once a week':r.per+' times a week'):r.days.length===7?'Every day':hMode(r)==='wkd'?'Weekdays':(r.days.length===2&&r.days.includes(0)&&r.days.includes(6))?'Weekends':r.days.length?[1,2,3,4,5,6,0].filter(d=>r.days.includes(d)).map(d=>DSH[d]).join(', '):'No days picked';
+const wkKeys=k=>{const m=(parse(k).getDay()+6)%7;return [...Array(7)].map((_,i)=>shift(k,i-m))};
+const monK=k=>wkKeys(k)[0];
+const sched=(r,k)=>{if(r.since&&k<r.since)return false;if(r.per)return hDone(r,k)||wkKeys(k).filter(x=>x!==k&&hDone(r,x)).length<r.per;return r.days.includes(parse(k).getDay())};
 S.habits=S.habits||null;S.hlog=S.hlog||{};
 const isAny=r=>r.id[0]==='h';
 const hVal=(r,k)=>+((S.hlog[k]||{})[r.id])||0;
 const hDone=(r,k)=>isAny(r)?(r.target?hVal(r,k)>=r.target:hVal(r,k)>0):(S.rlog[k]||[]).includes(r.id);
 const hStep=r=>r.target>=30?5:1;
 function hRow(r,t,grid){const on=sched(r,t),d=hDone(r,t),st=hStreak(r),ks=lastN(14),v=hVal(r,t);
- return `<div class="hab ${on?'':'off'}"><button class="tick ${d?'on':''}" data-htick="${r.id}" aria-label="Done today" ${on?'':'disabled'}>✓</button><div><b>${esc(r.n)}${r.target?` <span class="mut" style="font-weight:400">${r.target} ${esc(r.unit||'')}</span>`:''}</b><span class="sm mut">${on?(st?st+'-day streak':'No streak yet'):'Not today'}</span>
+ return `<div class="hab ${on?'':'off'}" style="--hc:${hC(r)}"><button class="tick ${d?'on':''}" data-htick="${r.id}" aria-label="Done today" ${on?'':'disabled'}>${d?'✓':hE(r)}</button><div><b>${esc(r.n)}${r.target?` <span class="mut" style="font-weight:400">${r.target} ${esc(r.unit||'')}</span>`:''}</b><span class="sm mut">${on?(st?st+'-day streak':'No streak yet'):'Not today'}</span>
  ${isAny(r)&&r.target&&on?`<div class="row" style="margin-top:6px"><button class="ghost ib" data-hst="${r.id}.-1" aria-label="Less">−</button><b style="min-width:4.5em;text-align:center">${v} / ${r.target}</b><button class="ghost ib" data-hst="${r.id}.1" aria-label="More">+</button><span class="sm mut">${esc(r.unit||'')}</span></div>`:''}
  ${grid?`<div class="hd">${ks.map(k=>`<i class="${sched(r,k)?(hDone(r,k)?'y':'n'):''}" title="${short(k)}"></i>`).join('')}</div>`:''}</div></div>`}
+function wRow(r){const t=today(),ks=wkKeys(t),st=hStreak(r),v=hVal(r,t),on=sched(r,t);
+ return `<div class="wr" style="--hc:${hC(r)}"><div class="row sb" style="gap:8px"><b class="wn"><span class="we">${hE(r)}</span><span>${esc(r.n)}${r.target?` <span class="mut" style="font-weight:400">${r.target} ${esc(r.unit||'')}</span>`:''}</span></b><span class="sm mut" style="flex:none">${st>1?'🔥 '+st+' · ':''}${hFreq(r)}</span></div>
+ <div class="wd">${ks.map((k,i)=>{const d=hDone(r,k),sc=sched(r,k);return `<button class="${d?'y':''} ${k===t?'t':''} ${sc||d?'':'off'}" data-hday="${r.id}.${k}" ${k>t?'disabled':''} aria-label="${DSH[(i+1)%7]}: ${d?'done':'not done'}" aria-pressed="${d}"><small>${DSH[(i+1)%7]}</small><i>${d?'✓':''}</i></button>`}).join('')}</div>
+ ${isAny(r)&&r.target&&on?`<div class="row" style="margin-top:8px"><button class="ghost ib" data-hst="${r.id}.-1" aria-label="Less">−</button><b style="min-width:4.5em;text-align:center">${v} / ${r.target}</b><button class="ghost ib" data-hst="${r.id}.1" aria-label="More">+</button><span class="sm mut">${esc(r.unit||'')} today</span></div>`:''}</div>`}
 function hStreak(r){let n=0,k=today();if(sched(r,k)&&!hDone(r,k))k=shift(k,-1);for(let i=0;i<400;i++){if(sched(r,k)){if(hDone(r,k))n++;else break}k=shift(k,-1)}return n}
 function hSection(kind){const L=rList(kind),t=today(),ks=lastN(14),title=kind==='e'?'Evening routine':kind==='a'?'Daily habits':'Morning routine',ed=kind==='e'?'routineE':kind==='a'?'routineA':'routine';
  if(!L||!L.length)return `<div class="card"><div class="row sb"><h3>${title}</h3><button class="sec" data-go="${ed}">Set up</button></div>${secBoxes([])}<p class="sm mut">${kind==='a'?'Goals for any time of day, like reading 10 pages or 10 minutes of meditation. Set a target and count up, or just tick them off.':kind==='e'?'Add the things you do to wind down. From 6pm the app walks you through them.':'Add the things you do each morning. The app walks you through them when you first open it.'}</p></div>`;
  const todays=L.filter(r=>sched(r,t)),dn=todays.filter(r=>hDone(r,t)).length;
  return `<div class="card"><div class="row sb"><div><h3>${title}</h3><span class="sm mut">${todays.length?dn+' of '+todays.length+' done today':'Nothing scheduled today'}</span></div><button class="ghost" data-go="${ed}">Edit</button></div>
  ${secBoxes(L)}
- ${L.map(r=>hRow(r,t,true)).join('')}</div>`}
+ ${L.map(r=>wRow(r)).join('')}</div>`}
 function secBoxes(L){const ks=lastN(14);return `<div class="sbx">${ks.map(k=>{const sc=L.filter(r=>sched(r,k)),d=sc.filter(r=>hDone(r,k)).length,c=!sc.length?'':d===sc.length?'y':d?'h':'n';return `<span><i class="${c}" title="${short(k)}: ${d}/${sc.length}"></i><small>${'SMTWTFS'[parse(k).getDay()]}</small></span>`}).join('')}</div>`}
 function habits(){const all=(S.routine||[]).concat(S.eroutine||[],S.habits||[]),ks=lastN(14);
  const pct=ks.map(k=>{const sc=all.filter(r=>sched(r,k));return sc.length?Math.round(sc.filter(r=>hDone(r,k)).length/sc.length*100):0});
- app.innerHTML=`<div class="whead"><div><h2>Habits</h2><span class="mut sm">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</span></div></div>
+ const wk=wkKeys(today());app.innerHTML=`<div class="whead"><div><h2>Habits</h2><span class="mut sm">This week · ${parse(wk[0]).getDate()}${parse(wk[0]).getMonth()===parse(wk[6]).getMonth()?'':' '+parse(wk[0]).toLocaleDateString('en-GB',{month:'short'})} – ${short(wk[6])}</span></div></div>
  ${all.length?`<div class="card"><div class="row sb"><h3>Last 14 days</h3><span class="sm mut">${(n=>n+(n===1?' perfect day':' perfect days'))(ks.filter((k,i)=>pct[i]===100).length)}</span></div>${bars(pct,100,v=>v>=100,[short(ks[0]),'today'])}<p class="sm mut" style="margin:6px 0 0">Share of scheduled habits done each day. Blue means all of them.</p>${secBoxes(all)}</div>`:''}
  ${hSection('a')}${hSection('m')}${hSection('e')}
- <p class="sm mut" style="text-align:center">Squares show the last 14 days: lime means done, half means some done, outlined means missed, blank means nothing scheduled.</p>`}
+ <p class="sm mut" style="text-align:center">Tap a day's circle to tick it, including earlier this week. The small squares show the last 14 days for each section.</p>`}
 
 /* good morning flow */
 let gmSteps=[],gmI=0,slowIn=false,lastGm=-1,gmK='m';
-function gmBuild(){const dw=new Date().getDay(),L=rList(gmK),st=gmK==='e'?['hello']:['hello','weight'];if(gmK==='m'&&ckDue())st.push('check');if(!L)st.push('setup');else L.filter(r=>r.days.includes(dw)).forEach(r=>st.push('r:'+r.id));if(gmK==='e'&&(S.habits||[]).some(r=>sched(r,today())))st.push('anyh');st.push('done');return st}
+function gmBuild(){const dw=new Date().getDay(),L=rList(gmK),st=gmK==='e'?(dw===0?['hello','plan']:['hello']):['hello','weight'];if(gmK==='m'&&ckDue())st.push('check');if(!L)st.push('setup');else L.filter(r=>sched(r,today())).forEach(r=>st.push('r:'+r.id));if(gmK==='e'&&(S.habits||[]).some(r=>sched(r,today())))st.push('anyh');st.push('done');return st}
 function gmStart(k){gmK=k||'m';rKind=gmK;rdraft=null;lastGm=-1;const r=S.gmAt&&S.gmAt.d===today()&&S.gmAt.st&&(S.gmAt.k||'m')===gmK;gmSteps=r?S.gmAt.st:gmBuild();gmI=r?Math.min(S.gmAt.i,gmSteps.length-1):0;S.ckAuto=today();sel=today();view='gm';save();render()}
 function gmGo(i){if(busy)return;const c=document.querySelector('.gmc');busy=true;const fin=()=>{busy=false;gmI=Math.max(0,Math.min(gmSteps.length-1,i));S.gmAt={d:today(),i:gmI,st:gmSteps,k:gmK};save();render();scrollTo(0,0)};
  if(c&&!matchMedia('(prefers-reduced-motion:reduce)').matches){c.classList.add('fout');setTimeout(fin,350)}else fin()}
@@ -481,7 +528,7 @@ function gm(){
  let h='';
  if(k==='hello'){const parts=['your weight'];if(gmSteps.includes('check'))parts.push('your Saturday check-in');if(rItems.length||gmSteps.includes('setup'))parts.push('your morning routine');
   if(gmK==='e')h=`<div class="gmc gmh eve${fr}"><img src="icon-192.png" alt="OGH" width="72" height="72" style="border-radius:18px"><h1>Good evening, Meghan</h1><p class="mut">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</p>
-  <p>${gmSteps.includes('setup')?"Let's set up your evening routine, the things you do to wind down each night.":`Time to wind down: ${rItems.length} step${rItems.length===1?'':'s'} in your evening routine.`}</p><button class="pri big2" data-gm="next">Let's go</button></div>`;
+  <p>${gmSteps.includes('plan')?"It's Sunday, so let's plan this week's workouts, then wind down.":gmSteps.includes('setup')?"Let's set up your evening routine, the things you do to wind down each night.":`Time to wind down: ${rItems.length} step${rItems.length===1?'':'s'} in your evening routine.`}</p><button class="pri big2" data-gm="next">Let's go</button></div>`;
   else h=`<div class="gmc gmh${fr}"><img src="icon-192.png" alt="OGH" width="72" height="72" style="border-radius:18px"><h1>Good morning, Meg</h1><p class="mut">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</p>
   <p>Let's get today set up: ${parts.join(', ').replace(/, ([^,]*)$/,' and $1')}.</p><button class="pri big2" data-gm="next">Let's go</button></div>`}
  else if(k==='weight'){h=`<div class="gmc card${fr}"><span class="sm mut">Step 1</span><h2>Morning weigh-in</h2><p class="sm mut">After the loo, before breakfast.</p>
@@ -489,9 +536,10 @@ function gm(){
   ${y?`<p class="sm mut" style="text-align:center">Yesterday: ${y} kg</p>`:''}<div class="row"><button class="pri" style="flex:2" data-gm="wsave">Save</button>${skip}</div></div>`}
  else if(k==='check'){h=`<div class="gmc${fr}"><h2 style="margin:8px 0">It's check-in day</h2>${ckForm()}<div class="row" style="margin-top:10px">${skip}</div></div>`}
  else if(k==='setup'){h=`<div class="gmc card${fr}"><h2>Build your ${gmK==='e'?'evening':'morning'} routine</h2><p class="sm mut">Add the things you do each ${gmK==='e'?'evening':'morning'}, in order. You'll tick them off one card at a time. You can change this whenever you like.</p>${routineEd()}<div class="row" style="margin-top:10px">${skip}</div></div>`}
+ else if(k==='plan'){if(!planDraft||planWk!==shift(planWeek(t),7))planInit(shift(planWeek(t),7));h=`<div class="gmc card${fr}"><span class="sm mut">Sunday planning · week of ${short(planWk)}</span><h2>When are you training this week?</h2><p class="sm mut">Pick a day for each workout. Tap a day again to clear it.</p>${planCard()}<div class="row" style="margin-top:14px"><button class="pri" style="flex:2" data-gm="plansave">Save plan</button>${skip}</div></div>`}
  else if(k==='anyh'){const L=(S.habits||[]).filter(r=>sched(r,t));h=`<div class="gmc card${fr}"><span class="sm mut">Before bed</span><h2>Daily habits</h2><p class="sm mut">Anything to tick off from today?</p>${L.map(r=>hRow(r,t,false)).join('')}<button class="pri big2" style="width:100%;margin-top:12px" data-gm="next">All done</button></div>`}
  else if(k.startsWith('r:')){const r=(rList(gmK)||[]).find(x=>'r:'+x.id===k),n=rItems.indexOf(k)+1;
-  h=`<div class="gmc card gmr${fr}"><span class="sm mut">${gmK==='e'?'Evening':'Morning'} routine · ${n} of ${rItems.length}</span><h2>${esc(r?r.n:'')}</h2><div class="row"><button class="sec big2" style="flex:2" data-gm="rdone" data-id="${r?r.id:''}">Done</button>${skip}</div></div>`}
+  h=`<div class="gmc card gmr${fr}"><span class="sm mut">${gmK==='e'?'Evening':'Morning'} routine · ${n} of ${rItems.length}</span><div class="gme">${r?hE(r):''}</div><h2>${esc(r?r.n:'')}</h2><div class="row"><button class="sec big2" style="flex:2" data-gm="rdone" data-id="${r?r.id:''}">Done</button>${skip}</div></div>`}
  else{const lg=(S.rlog[t]||[]).filter(id=>rItems.includes('r:'+id));h=`<div class="gmc gmh${fr}"><h1>${gmK==='e'?'Sleep well':"You're all set"}</h1><p class="mut">${gmK==='m'&&day(t).w?`Weight ${day(t).w} kg · `:''}${rItems.length?`Routine ${lg.length}/${rItems.length}`:gmK==='e'?'See you tomorrow':'Have a good one'}</p><button class="pri big2" data-gm="finish">Go to today</button></div>`;setTimeout(()=>{if(view==='gm'&&gmSteps[gmI]==='done')gmFinish()},2200)}
  app.innerHTML=(gmI>0&&k!=='done'?dots:'')+h+(gmI>0&&k!=='done'?`<div class="row" style="justify-content:center;margin-top:8px"><button class="lnk" data-gm="back">Back</button><span class="mut">·</span><button class="lnk" data-gm="finish">Skip to today</button></div>`:'');
 }
@@ -732,7 +780,7 @@ function nativeSchedule(){if(!NATIVE||!S.notif.on)return;const P=S.notif.prefs,t
  for(let i=0;i<7;i++){const d=shift(t,i),dw=parse(d).getDay(),isT=i===0;
   if(P.morning.on&&!(isT&&stt.gm))add('morning',d,P.morning.t,'Good morning, Meg','Your weigh-in and morning routine are ready.');
   if(P.water.on)P.water.t.forEach((x,j)=>{if(!(isT&&stt.water>=G.water))add('water'+j,d,x,'Water check',isT?`${fmtL(stt.water)} of ${fmtL(G.water)} so far today.`:'Time for a glass of water.')});
-  if(P.workout.on&&P.workout.days.includes(dw)&&!(isT&&(stt.wk||stt.wkWeek>=3)))add('workout',d,P.workout.t,'Workout time',`${D[nextType()].name} is up next. About 45 minutes, or Quick 20 if you're short on time.`);
+  {const pw=planFor(d),pk=pw?ORDER.find(x=>pw[x]===dw):null;if(P.workout.on&&(pw?pk:P.workout.days.includes(dw))&&!(isT&&(stt.wk||(!pw&&stt.wkWeek>=3))))add('workout',d,P.workout.t,'Workout time',`${D[pk||nextType()].name} ${pk?'is on today':'is up next'}. About 45 minutes, or Quick 20 if you're short on time.`)}
   if(P.evening.on&&!(isT&&stt.ge))add('evening',d,P.evening.t,'Good evening, Meghan','Time to wind down with your evening routine.');
   if(P.checkin.on&&dw===6&&!(isT&&stt.ck))add('checkin',d,P.checkin.t,'Saturday check-in','Pilates count and measurements. Two minutes.');
   if(P.habits.on&&(S.habits||[]).length&&!(isT&&!stt.left.length))add('habits',d,P.habits.t,'Daily habits',isT?`Still to do today: ${stt.left.slice(0,3).join(', ')}.`:'Anything left to tick off today?');
@@ -756,7 +804,10 @@ const hlFor=k=>{const dw0=new Date(k+'T12:00:00').getDay();return [...(S.routine
 let stT;function syncState(now){if(!ouraBase())return;clearTimeout(stT);stT=setTimeout(()=>{const t=today(),dw=new Date().getDay();
  const all=[...(S.routine||[]),...(S.habits||[]),...(S.eroutine||[])].filter(r=>sched(r,t)),left=(S.habits||[]).filter(r=>sched(r,t)&&!hDone(r,t)).map(r=>r.n);
  post('/state',{id:nid(),state:{d:t,gm:S.gm===t,ge:S.ge===t,water:+S.water[t]||0,waterGoal:G.water,wkToday:S.sessions.some(x=>x.date===t),wkWeek:week(0).length,next:D[nextType()].name,nextKey:nextType(),nextSub:D[nextType()].sub,ouraKey:S.oura&&S.oura.linked?S.oura.key:null,ck:dw!==6||ckDone(0),habitsLeft:left,
-  habitsDone:all.filter(r=>hDone(r,t)).length,habitsTotal:all.length,allLeft:all.filter(r=>!hDone(r,t)).map(r=>r.n),kcal:kc(t),kcalGoal:G.kcal,p:pr(t),pGoal:G.p,fib:fbr(t),fibGoal:G.fib,steps:steps(t),stepsGoal:G.steps,w:+day(t).w||null,hl:hlFor(t),hlD:t,hlTom:hlFor(shift(t,1)).map(x=>({...x,v:false})),hlTomD:shift(t,1)}}).then(()=>toNative({type:'reloadWidgets'})).catch(()=>{});nativeSchedule()},now?0:2500)}
+  habitsDone:all.filter(r=>hDone(r,t)).length,habitsTotal:all.length,allLeft:all.filter(r=>!hDone(r,t)).map(r=>r.n),kcal:kc(t),kcalGoal:G.kcal,p:pr(t),pGoal:G.p,fib:fbr(t),fibGoal:G.fib,steps:steps(t),stepsGoal:G.steps,w:+day(t).w||null,hl:hlFor(t),hlD:t,hlTom:hlFor(shift(t,1)).map(x=>({...x,v:false})),hlTomD:shift(t,1),
+  hw:{wk:monK(t),it:[...(S.routine||[]),...(S.habits||[]),...(S.eroutine||[])].slice(0,16).map(r=>({id:r.id,n:r.n,e:hE(r),c:hC(r),f:hFreq(r),dn:wkKeys(t).map(k=>hDone(r,k)),sc:wkKeys(t).map(k=>sched(r,k))}))},
+  wp:[planWeek(t),shift(planWeek(t),7)].filter(w=>(S.plan||{})[w]).map(w=>({wk:w,d:Object.fromEntries(ORDER.filter(x=>S.plan[w][x]!=null).map(x=>[String(S.plan[w][x]),x]))})),
+  subs:Object.fromEntries(ORDER.map(x=>[x,D[x].sub])),names:Object.fromEntries(ORDER.map(x=>[x,D[x].name])),wkDone:week(0).map(x=>x.type)}}).then(()=>toNative({type:'reloadWidgets'})).catch(()=>{});nativeSchedule()},now?0:2500)}
 let wScript=null;function loadWScript(){if(wScript)return;fetch('widget/ogh-widget.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{wScript=t}).catch(()=>{})}
 const WKINDS=[['steps','Steps'],['calories','Calories'],['protein','Protein'],['fibre','Fibre'],['workouts','Workouts']];
 function widgetCard(){if(NATIVE)return `<div class="card"><h3>Home Screen widgets</h3><ol class="sm" style="padding-left:18px;margin:8px 0"><li>Long-press the Home Screen and tap <b>Edit → Add Widget</b>.</li><li>Search for <b>OGH</b> and add Habits, Steps, Calories, Workout, Protein or Fibre.</li><li>Tick habits straight from the Habits widget. On the Calories widget, tap the dots to flip to protein and fibre.</li></ol></div>`;if(ouraBase())loadWScript();
@@ -830,9 +881,14 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-ws]');if
  if(v==='save'){const w=$('wsW').value,ss=$('wsS'),k=wsDay,d=S.days[k]=S.days[k]||{};if(w==='')delete d.w;else d.w=Math.max(0,+w);if(ss){if(ss.value==='')delete S.steps[k];else S.steps[k]=Math.max(0,Math.round(+ss.value))}save();closeWSheet();render();toast('Saved');return}
  wsDay=shift(wsDay,+v);if(wsDay>today())wsDay=today();drawWSheet()});
 
+document.addEventListener('input',ev=>{const x=ev.target;if(!rdraft||!x.dataset)return;const D0=x.dataset;
+ if(D0.rn!=null&&rdraft[D0.rn])rdraft[D0.rn].n=x.value;
+ if(D0.rtg!=null&&rdraft[D0.rtg])rdraft[D0.rtg].target=Math.max(0,+x.value||0);
+ if(D0.run!=null&&rdraft[D0.run])rdraft[D0.run].unit=x.value;
+ if(D0.remc!=null&&rdraft[D0.remc]&&x.value.trim()){rdraft[D0.remc].e=[...x.value.trim()].slice(0,2).join('');const btn=document.querySelector(`[data-ropen="${D0.remc}"].hem`);if(btn)btn.textContent=rdraft[D0.remc].e}});
 let lastView=null;
-function render(){if(view===lastView)app.classList.remove('enter','slow');header();if(view!=='work')lastStep=-1;document.body.classList.toggle('focus',view==='gm');if(view!=='routine'&&view!=='gm')rdraft=null;
- if(view==='gm')gm();else if(view==='routine')routine();else if(view==='food')food();else if(view==='habits')habits();else if(view==='add')addView();else if(view==='work'&&S.active)work();else if(view==='hist')hist();else if(view==='prog')prog();else if(view==='meas')meas();else{view='home';home()}
+function render(){if(view===lastView)app.classList.remove('enter','slow');header();if(view!=='work')lastStep=-1;document.body.classList.toggle('focus',view==='gm');if(view!=='routine'&&view!=='gm')rdraft=null;if(view!=='plan'&&view!=='gm')planDraft=null;
+ if(view==='gm')gm();else if(view==='routine')routine();else if(view==='food')food();else if(view==='habits')habits();else if(view==='add')addView();else if(view==='work'&&S.active)work();else if(view==='hist')hist();else if(view==='prog')prog();else if(view==='meas')meas();else if(view==='plan')planView();else{view='home';home()}
  if(view!==lastView){app.classList.remove('enter','slow');if(view!=='work'&&view!=='gm'){void app.offsetWidth;app.classList.add('enter');if(slowIn)app.classList.add('slow')}lastView=view}slowIn=false}
 const fmtL=v=>v>=1000?(v/1000).toFixed(2).replace(/\.?0+$/,'')+' L':v+' ml';
 const isEve=()=>new Date().getHours()>=18;
@@ -875,7 +931,7 @@ app.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target;
  if(f.id==='cF'){const g=Math.max(1,+f.elements.g.value||100),m=100/g,num=x=>Math.max(0,+f.elements[x].value||0);
   const fd={id:'my'+Date.now().toString(36),code:fAdd.custom&&fAdd.custom.code||null,n:f.elements.n.value.trim(),b:'My food',per:{kcal:+(num('kcal')*m).toFixed(1),p:+(num('p')*m).toFixed(1),c:+(num('c')*m).toFixed(1),f:+(num('f')*m).toFixed(1),fb:+(num('fb')*m).toFixed(1)},serv:['1 serving',g]};
   S.myfoods.unshift(fd);save();pickFood(fd);return}
- if(f.id==='rAdd'){const v=$('rNew').value.trim();if(v){rdraft.push({id:(rKind==='e'?'e':rKind==='a'?'h':'')+Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:v,days:[0,1,2,3,4,5,6],since:today()});render();$('rNew').focus()}return}
+ if(f.id==='rAdd'){const v=$('rNew').value.trim();if(v){rOpen=rdraft.length;rdraft.push({id:(rKind==='e'?'e':rKind==='a'?'h':'')+Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:v,days:[0,1,2,3,4,5,6],since:today()});render();$('rNew').focus()}return}
  if(f.id==='mF'){const wk=range(ckOff()),pv=f.querySelector('input[name=pil]:checked');if(!pv){toast('Pick how many pilates classes first');return}S.pil[wk[0]]=+pv.value;const o={};for(const[k]of MEAS){const v=f.elements[k].value;if(v!=='')o[k]=+v}if(Object.keys(o).length)S.meas[wk[5]]=o;else delete S.meas[wk[5]];save();if(view==='gm'){gmGo(gmI+1);toast('Check-in saved');return}view='prog';render();scrollTo(0,0);toast(`Check-in saved: ${S.pil[wk[0]]} pilates this week`)}
  if(f.id==='gF'){for(const k of['steps','kcal','p','fib','water','w']){const v=+f.elements[k].value;if(v>0)G[k]=v}save();render();toast('Targets saved')}});
 app.addEventListener('click',ev=>{
@@ -884,11 +940,15 @@ app.addEventListener('click',ev=>{
  if(b.dataset.filt){filt=b.dataset.filt;render();return}
  if(b.dataset.focus){const i=$(b.dataset.focus);i.scrollIntoView({block:'center',behavior:'smooth'});i.focus({preventScroll:true});return}
  if(g==='hist'){view='hist';armed=null;render();scrollTo(0,0);return}
+ if(b.dataset.plan){const[x,d]=b.dataset.plan.split('.'),dd=+d;planDraft[x]=planDraft[x]===dd?null:dd;render();return}
+ if(g==='plan'){planDraft=null;view='plan';render();scrollTo(0,0);return}
+ if(g==='planwk'){planInit(b.dataset.wk);render();return}
+ if(g==='plansave'){planSave();view='home';render();scrollTo(0,0);toast('Plan saved');return}
  if(g==='habits'){view='habits';armed=null;render();scrollTo(0,0);return}
  if(g==='prog'){view='prog';armed=null;render();scrollTo(0,0);return}
  if(b.dataset.step!=null){go(+b.dataset.step);return}
  if(b.dataset.wat){const v=Math.max(0,(+S.water[sel]||0)+(+b.dataset.wat));const was=(+S.water[sel]||0)>=G.water;if(v)S.water[sel]=v;else delete S.water[sel];save();render();if(!was&&v>=G.water)toast('Water target hit');return}
- if(b.dataset.htick){const t=today(),id=b.dataset.htick;
+ if(b.dataset.htick||b.dataset.hday){const[id,dk]=(b.dataset.htick||b.dataset.hday).split('.'),t=dk||today();if(t>today())return;
   if(id[0]==='h'){const r=(S.habits||[]).find(x=>x.id===id),H=S.hlog[t]=S.hlog[t]||{};if(hDone(r,t))delete H[id];else H[id]=r.target||1}
   else{const L=S.rlog[t]=S.rlog[t]||[],i=L.indexOf(id);if(i>=0)L.splice(i,1);else L.push(id)}save();render();return}
  if(b.dataset.hst){const[id,dd]=b.dataset.hst.split('.'),t=today(),r=(S.habits||[]).find(x=>x.id===id),H=S.hlog[t]=S.hlog[t]||{},was=hDone(r,t);H[id]=Math.max(0,hVal(r,t)+(+dd)*hStep(r));if(!H[id])delete H[id];save();render();if(!was&&hDone(r,t))toast(r.n+' done');return}
@@ -930,18 +990,25 @@ app.addEventListener('click',ev=>{
  if(g==='osync'){ouraSync(true).then(()=>toast('Synced'));return}
  if(g==='ooff'){if(armed==='ooff'){const b2=ouraBase();try{fetch(b2+'/disconnect?key='+S.oura.key)}catch(e){}S.oura=null;armed=null;save();render();toast('Oura disconnected')}else{armed='ooff';render()}return}
  if(b.dataset.sugg){rdraft.push({id:(rKind==='e'?'e':rKind==='a'?'h':'')+Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:b.dataset.sugg,days:[0,1,2,3,4,5,6],since:today()});render();return}
- if(b.dataset.rmv){const[i,dd]=b.dataset.rmv.split('.').map(Number),j=i+dd;if(j>=0&&j<rdraft.length){[rdraft[i],rdraft[j]]=[rdraft[j],rdraft[i]];render()}return}
- if(b.dataset.rdel){rdraft.splice(+b.dataset.rdel,1);render();return}
+ if(b.dataset.rmv){const[i,dd]=b.dataset.rmv.split('.').map(Number),j=i+dd;if(j>=0&&j<rdraft.length){[rdraft[i],rdraft[j]]=[rdraft[j],rdraft[i]];if(rOpen===i)rOpen=j;else if(rOpen===j)rOpen=i;render()}return}
+ if(b.dataset.rdel){rdraft.splice(+b.dataset.rdel,1);rOpen=-1;render();return}
+ if(b.dataset.ropen!=null){const i=+b.dataset.ropen;rOpen=rOpen===i?-1:i;render();return}
+ if(b.dataset.remo!=null){rdraft[+b.dataset.remo].e=b.dataset.e;render();return}
+ if(b.dataset.rcol){const[i,j]=b.dataset.rcol.split('.').map(Number);rdraft[i].c=HCOL[j];render();return}
+ if(b.dataset.rfq){const[i,k]=b.dataset.rfq.split('.'),r=rdraft[+i];delete r.per;delete r.fm;if(k==='all')r.days=[0,1,2,3,4,5,6];if(k==='wkd')r.days=[1,2,3,4,5];if(k==='days')r.fm='days';if(k==='per'){r.per=3;r.days=[0,1,2,3,4,5,6]}render();return}
+ if(b.dataset.rper){const[i,dd]=b.dataset.rper.split('.').map(Number),r=rdraft[i];r.per=Math.min(6,Math.max(1,(r.per||3)+dd));render();return}
  if(b.dataset.rday){const[i,dd]=b.dataset.rday.split('.').map(Number),r=rdraft[i];r.days=r.days.includes(dd)?r.days.filter(x=>x!==dd):[...r.days,dd];render();return}
- if(g==='rsave'){document.querySelectorAll('[data-rn]').forEach(x=>{const r=rdraft[x.dataset.rn];if(x.value.trim())r.n=x.value.trim()});document.querySelectorAll('[data-rtg]').forEach(x=>{const r=rdraft[x.dataset.rtg];r.target=Math.max(0,+x.value||0)});document.querySelectorAll('[data-run]').forEach(x=>{rdraft[x.dataset.run].unit=x.value.trim()});
+ if(g==='rsave'){rdraft.forEach(r=>{r.n=String(r.n||'').trim()});rdraft=rdraft.filter(r=>r.n);document.querySelectorAll('[data-rn]').forEach(x=>{const r=rdraft[x.dataset.rn];if(x.value.trim())r.n=x.value.trim()});document.querySelectorAll('[data-rtg]').forEach(x=>{const r=rdraft[x.dataset.rtg];r.target=Math.max(0,+x.value||0)});document.querySelectorAll('[data-run]').forEach(x=>{rdraft[x.dataset.run].unit=x.value.trim()});
  if(rKind==='e')S.eroutine=rdraft;else if(rKind==='a')S.habits=rdraft;else S.routine=rdraft;rdraft=null;save();if(view==='gm'){gmSteps=gmSteps.slice(0,gmI).concat(gmBuild().filter(x=>!['hello','weight','check','anyh'].includes(x)||x==='anyh'));busy=false;gmI=Math.min(gmI,gmSteps.length-1);S.gmAt={d:today(),i:gmI,st:gmSteps,k:gmK};save();render();scrollTo(0,0)}else{view='habits';render();scrollTo(0,0)}toast('Routine saved');return}
- if(g==='routine'||g==='routineE'||g==='routineA'){rKind=g==='routineE'?'e':g==='routineA'?'a':'m';rdraft=null;view='routine';render();scrollTo(0,0);return}
+ if(g==='routine'||g==='routineE'||g==='routineA'){rKind=g==='routineE'?'e':g==='routineA'?'a':'m';rdraft=null;rOpen=-1;view='routine';render();scrollTo(0,0);return}
  const gg=b.dataset.gm;
  if(gg){const t=today();
   if(gg==='next')gmGo(gmI+1);
   if(gg==='back')gmGo(gmI-1);
   if(gg==='finish')gmFinish();
   if(gg==='wsave'){const v=$('gmW').value;if(v===''){toast('Pop your weight in, or tap Skip');return}const d=S.days[t]=S.days[t]||{};d.w=Math.max(0,+v);save();toast('Weight saved');gmGo(gmI+1)}
+  if(gg==='plansave'){planSave();toast('Week planned');gmGo(gmI+1)}
+  if(b.dataset.plan){const[x,d]=b.dataset.plan.split('.'),dd=+d;planDraft[x]=planDraft[x]===dd?null:dd;render();return}
   if(gg==='rdone'){const l=S.rlog[t]=S.rlog[t]||[];if(!l.includes(b.dataset.id))l.push(b.dataset.id);save();gmGo(gmI+1)}
   return}
  if(b.dataset.warm){const A=S.active,i=+b.dataset.warm;A.warm=(A.warm||[]).includes(i)?A.warm.filter(x=>x!==i):[...(A.warm||[]),i];save();render();if(A.warm.length>=D[A.type].warm.length&&A.step===0)setTimeout(()=>go(1),550);return}
@@ -959,8 +1026,8 @@ app.addEventListener('click',ev=>{
   if(!ex.some(e=>e.sets.length)){toast('Tick at least one set first');return}
   S.sessions.push({id:Date.now(),date:A.date,type:A.type,quick:A.quick,warm:(A.warm||[]).length,mins:Math.round((Date.now()-A.start)/60000),ex});
   S.active=null;armed=null;save();view='home';tEnd=0;tick();render();scrollTo(0,0);toast(`${D[A.type].name} saved: ${week(0).length}/3 this week`)}
- if(g==='copy'){const t=JSON.stringify({sessions:S.sessions,steps:S.steps,levels:S.levels,days:S.days,meas:S.meas,goals:S.goals,oura:S.oura,ouraWorker:S.ouraWorker,pil:S.pil,food:S.food,myfoods:S.myfoods,routine:S.routine,eroutine:S.eroutine,rlog:S.rlog,water:S.water,habits:S.habits,hlog:S.hlog});$('bk').value=t;try{navigator.clipboard.writeText(t).then(()=>toast('Backup copied'),()=>toast('Select the box and copy it'))}catch(e){toast('Select the box and copy it')}}
- if(g==='load'){try{const o=JSON.parse($('bk').value);if(!Array.isArray(o.sessions))throw 0;Object.assign(S,{sessions:o.sessions,steps:o.steps||{},levels:o.levels||{},days:o.days||{},meas:o.meas||{},oura:o.oura||S.oura,ouraWorker:o.ouraWorker||S.ouraWorker,pil:o.pil||{},food:o.food||S.food,myfoods:o.myfoods||S.myfoods,routine:o.routine||S.routine,eroutine:o.eroutine||S.eroutine,rlog:o.rlog||S.rlog,water:o.water||S.water,habits:o.habits||S.habits,hlog:o.hlog||S.hlog});Object.assign(G,o.goals||{});save();render();toast('Backup restored')}catch(e){toast('That backup text did not work')}}
+ if(g==='copy'){const t=JSON.stringify({sessions:S.sessions,steps:S.steps,levels:S.levels,days:S.days,meas:S.meas,goals:S.goals,oura:S.oura,ouraWorker:S.ouraWorker,pil:S.pil,food:S.food,myfoods:S.myfoods,routine:S.routine,eroutine:S.eroutine,rlog:S.rlog,water:S.water,habits:S.habits,hlog:S.hlog,plan:S.plan});$('bk').value=t;try{navigator.clipboard.writeText(t).then(()=>toast('Backup copied'),()=>toast('Select the box and copy it'))}catch(e){toast('Select the box and copy it')}}
+ if(g==='load'){try{const o=JSON.parse($('bk').value);if(!Array.isArray(o.sessions))throw 0;Object.assign(S,{sessions:o.sessions,steps:o.steps||{},levels:o.levels||{},days:o.days||{},meas:o.meas||{},oura:o.oura||S.oura,ouraWorker:o.ouraWorker||S.ouraWorker,pil:o.pil||{},food:o.food||S.food,myfoods:o.myfoods||S.myfoods,routine:o.routine||S.routine,eroutine:o.eroutine||S.eroutine,rlog:o.rlog||S.rlog,water:o.water||S.water,habits:o.habits||S.habits,hlog:o.hlog||S.hlog,plan:o.plan||S.plan});Object.assign(G,o.goals||{});save();render();toast('Backup restored')}catch(e){toast('That backup text did not work')}}
 });
 function deepLink(){const h=location.hash,m=h.match(/^#start-(push|pull|legs)$/);if(!m&&h!=='#food'&&h!=='#habits')return false;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  if(m){if(S.active){view='work';render()}else start(m[1])}else if(h==='#habits'){view='habits';render();scrollTo(0,0)}else{sel=today();view='food';render();scrollTo(0,0)}return true}

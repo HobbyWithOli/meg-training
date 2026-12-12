@@ -25,8 +25,26 @@ struct OGHData: Codable {
     var hlD: String?
     var hlTom: [HabitItem]?
     var hlTomD: String?
+    var hw: HabitWeek?
+    var wp: [WeekPlan]?
+    var subs: [String: String]?
+    var names: [String: String]?
+    var wkDone: [String]?
 
-    var isToday: Bool { d != nil && d == today }
+    var isToday: Bool { d != nil && d == localToday() }
+
+    /// This week's habits. If a new week has started since OGH last synced, start it fresh.
+    var thisWeek: HabitWeek? {
+        guard let hw else { return nil }
+        if hw.wk == OGHDay.monday { return hw }
+        return HabitWeek(wk: OGHDay.monday, it: hw.it.map { var x = $0; x.dn = Array(repeating: false, count: 7); x.sc = Array(repeating: true, count: 7); return x })
+    }
+
+    /// Today's planned workout key ("push"), "rest" on a planned day off, or nil if no plan this week.
+    var plannedToday: String? {
+        guard let p = wp?.first(where: { $0.wk == OGHDay.monday }) else { return nil }
+        return p.d[String(OGHDay.weekday0)] ?? "rest"
+    }
 
     /// Today's habits: today's list, or tomorrow's list once midnight has passed.
     var todaysHabits: (day: String, items: [HabitItem])? {
@@ -37,6 +55,64 @@ struct OGHData: Codable {
     }
 }
 
+struct WeekHabit: Codable, Hashable {
+    var id: String
+    var n: String
+    var e: String?
+    var c: String?
+    var f: String?
+    var dn: [Bool]
+    var sc: [Bool]
+}
+
+struct HabitWeek: Codable {
+    var wk: String
+    var it: [WeekHabit]
+}
+
+struct WeekPlan: Codable {
+    var wk: String
+    var d: [String: String]
+}
+
+enum OGHDay {
+    static var cal: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Europe/London") ?? .current
+        return c
+    }
+    /// 0 = Sunday … 6 = Saturday
+    static var weekday0: Int { cal.component(.weekday, from: .now) - 1 }
+    /// 0 = Monday … 6 = Sunday
+    static var index: Int { (weekday0 + 6) % 7 }
+    static var monday: String { key(cal.date(byAdding: .day, value: -index, to: .now) ?? .now) }
+    static func key(_ d: Date) -> String {
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_GB")
+        f.timeZone = TimeZone(identifier: "Europe/London")
+        f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: d)
+    }
+    static var weekLabel: String {
+        let start = cal.date(byAdding: .day, value: -index, to: .now) ?? .now
+        let end = cal.date(byAdding: .day, value: 6, to: start) ?? .now
+        let d = DateFormatter(); d.locale = Locale(identifier: "en_GB"); d.timeZone = cal.timeZone
+        d.dateFormat = "d"; let a = d.string(from: start)
+        d.dateFormat = "d MMM"; let b = d.string(from: end)
+        let sameMonth = cal.component(.month, from: start) == cal.component(.month, from: end)
+        if !sameMonth { d.dateFormat = "d MMM"; return "\(d.string(from: start)) – \(b)" }
+        return "\(a) – \(b)"
+    }
+}
+
+extension Color {
+    init(hex: String?, fallback: Color = .oghLime) {
+        guard let hex, hex.hasPrefix("#"), hex.count == 7, let v = Int(hex.dropFirst(), radix: 16) else { self = fallback; return }
+        self = Color(red: Double((v >> 16) & 255) / 255, green: Double((v >> 8) & 255) / 255, blue: Double(v & 255) / 255)
+    }
+}
+
 struct HabitItem: Codable, Hashable {
     var id: String
     var n: String
@@ -44,14 +120,7 @@ struct HabitItem: Codable, Hashable {
     var v: Bool
 }
 
-func localToday() -> String {
-    let f = DateFormatter()
-    f.calendar = Calendar(identifier: .gregorian)
-    f.locale = Locale(identifier: "en_GB")
-    f.timeZone = TimeZone(identifier: "Europe/London")
-    f.dateFormat = "yyyy-MM-dd"
-    return f.string(from: .now)
-}
+func localToday() -> String { OGHDay.key(.now) }
 
 struct OGHEntry: TimelineEntry {
     let date: Date
@@ -76,6 +145,10 @@ enum OGHServer {
         guard var d = cached() else { return }
         if d.hlD != day, d.hlTomD == day { d.hl = d.hlTom; d.hlD = day }
         if d.hlD == day, let i = d.hl?.firstIndex(where: { $0.id == habit }) { d.hl?[i].v = done }
+        if day == localToday(), var w = d.thisWeek, let i = w.it.firstIndex(where: { $0.id == habit }) {
+            w.it[i].dn[OGHDay.index] = done
+            d.hw = w
+        }
         if let raw = try? JSONEncoder().encode(d) { UserDefaults.standard.set(raw, forKey: cacheKey) }
     }
 
@@ -145,7 +218,12 @@ struct OGHProvider: TimelineProvider {
 extension OGHData {
     static let sample = OGHData(d: "x", today: "x", steps: 12487, liveSteps: 12487, stepsGoal: 15000, kcal: 1322, kcalGoal: 1750, p: 96, pGoal: 130, fib: 18, fibGoal: 30, wkWeek: 1, wkToday: false, next: "Pull", nextKey: "pull", nextSub: "Back and biceps",
         hl: [HabitItem(id: "a", n: "Make bed", v: true), HabitItem(id: "b", n: "Stretch", v: true), HabitItem(id: "c", n: "Read 10 pages", v: false), HabitItem(id: "d", n: "Skincare", v: false), HabitItem(id: "e", n: "Vitamins", v: false), HabitItem(id: "f", n: "No phone in bed", v: false)],
-        hlD: localToday())
+        hlD: localToday(),
+        hw: HabitWeek(wk: OGHDay.monday, it: [
+            WeekHabit(id: "a", n: "Drink water", e: "💧", c: "#62b6ec", f: "Every day", dn: [true, true, false, true, false, false, false], sc: Array(repeating: true, count: 7)),
+            WeekHabit(id: "b", n: "Meditate", e: "🧘", c: "#b9a7f5", f: "Every day", dn: [true, true, true, false, false, false, false], sc: Array(repeating: true, count: 7)),
+            WeekHabit(id: "c", n: "Read 10 pages", e: "📖", c: "#ffa45c", f: "Every day", dn: [true, true, true, true, false, false, false], sc: Array(repeating: true, count: 7)),
+            WeekHabit(id: "d", n: "Make the bed", e: "🛏️", c: "#f6a5cf", f: "Weekdays", dn: [true, false, true, false, false, false, false], sc: [true, true, true, true, true, false, false])]))
 }
 
 // MARK: - Look (matches the app)
@@ -275,31 +353,78 @@ struct FibreWidget: Widget {
     var body: some WidgetConfiguration { MetricConfig(kind: "OGHFibre", metric: .fibre, name: "Fibre", summary: "Fibre eaten today.").body }
 }
 
+let restLines = [
+    "Recovery is where the strength gets built. Get your steps in.",
+    "Easy one today: steps, water, a good stretch.",
+    "Muscles grow on rest days. You earned this one.",
+    "Showing up tomorrow starts with resting well today.",
+    "Keep moving, keep it gentle.",
+    "Consistency beats intensity. Today is part of the plan.",
+    "Hydrate, stretch, sleep well. Back at it next session."
+]
+
+struct WorkoutInfo {
+    enum Mode { case train, rest, done }
+    let mode: Mode
+    let key: String
+    let name: String
+    let sub: String
+    let planned: Bool
+
+    init(_ d: OGHData) {
+        let plan = d.plannedToday
+        let doneToday = d.isToday && (d.wkToday ?? false)
+        planned = plan != nil
+        if let plan, plan != "rest" {
+            key = plan
+        } else {
+            key = (d.nextKey ?? "push").lowercased()
+        }
+        name = d.names?[key] ?? (plan != nil && plan != "rest" ? key.capitalized : (d.next ?? "Push"))
+        let fallback = ["push": "Chest, shoulders, triceps", "pull": "Back and biceps", "legs": "Glutes, hamstrings, quads"]
+        let fromNext: String? = key == (d.nextKey ?? "").lowercased() ? d.nextSub : nil
+        let s1: String? = d.subs?[key] ?? fromNext
+        sub = s1 ?? fallback[key] ?? "About 45 minutes with warm-up"
+        mode = doneToday ? .done : (plan == "rest" ? .rest : .train)
+    }
+}
+
 struct WorkoutWidgetView: View {
     let entry: OGHEntry
     @Environment(\.widgetFamily) var family
 
     var body: some View {
         let d = entry.data ?? OGHData()
-        let done = d.isToday && (d.wkToday ?? false)
+        let w = WorkoutInfo(d)
         let wk = d.wkWeek ?? 0
-        let next = d.next ?? "Push"
+        let small = family == .systemSmall
+        let line = restLines[(Calendar.current.ordinality(of: .day, in: .year, for: .now) ?? 0) % restLines.count]
         VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text(done ? "Done today ✓" : "Workout now").font(.system(size: 13, weight: .semibold))
+                Text(w.mode == .done ? "Done today ✓" : w.mode == .rest ? "No workout today" : (w.planned ? "Today" : "Workout now"))
+                    .font(.system(size: 13, weight: .semibold))
                 Spacer()
-                if family != .systemSmall { Text("\(wk) of 3 this week").font(.system(size: 11, weight: .semibold)).opacity(0.6) }
+                if !small { Text("\(wk) of 3 this week").font(.system(size: 11, weight: .semibold)).opacity(0.6) }
             }
             Spacer(minLength: 0)
-            Text(done ? "Nice work" : next).font(.system(size: family == .systemSmall ? 30 : 36, weight: .bold)).minimumScaleFactor(0.5).lineLimit(1)
-            Text(family == .systemSmall ? "\(wk) of 3 this week" : (done ? "\(wk) of 3 workouts this week" : (d.nextSub ?? "About 45 minutes with warm-up")))
-                .font(.system(size: 12, weight: .medium)).opacity(0.7).lineLimit(1)
-            Text(done ? "Open OGH" : "Start \(next)")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white)
-                .padding(.vertical, 7).padding(.horizontal, 14)
-                .background(Capsule().fill(Color.oghInk))
-                .padding(.top, 6)
+            Text(w.mode == .done ? "Nice work" : w.mode == .rest ? "Rest day" : w.name)
+                .font(.system(size: small ? 30 : 36, weight: .bold)).minimumScaleFactor(0.5).lineLimit(1)
+            Group {
+                switch w.mode {
+                case .rest: Text(line).lineLimit(small ? 3 : 2)
+                case .done: Text("\(wk) of 3 workouts this week").lineLimit(1)
+                case .train: Text(small ? "\(wk) of 3 this week" : w.sub).lineLimit(1)
+                }
+            }
+            .font(.system(size: 12, weight: .medium)).opacity(0.75).minimumScaleFactor(0.8)
+            if w.mode == .train {
+                Text("Start \(w.name)")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.vertical, 7).padding(.horizontal, 14)
+                    .background(Capsule().fill(Color.oghInk))
+                    .padding(.top, 6)
+            }
         }
         .foregroundStyle(Color.oghInk)
     }
@@ -308,15 +433,13 @@ struct WorkoutWidgetView: View {
 struct WorkoutWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "OGHWorkout", provider: OGHProvider()) { entry in
-            let d = entry.data ?? OGHData()
-            let done = d.isToday && (d.wkToday ?? false)
-            let key = (d.nextKey ?? "push").lowercased()
+            let w = WorkoutInfo(entry.data ?? OGHData())
             WorkoutWidgetView(entry: entry)
-                .containerBackground(Color.oghSky, for: .widget)
-                .widgetURL(URL(string: done ? "ogh://home" : "ogh://start-\(key)"))
+                .containerBackground(w.mode == .rest ? Color.oghMint : Color.oghSky, for: .widget)
+                .widgetURL(URL(string: w.mode == .train ? "ogh://start-\(w.key)" : "ogh://home"))
         }
         .configurationDisplayName("Workout")
-        .description("Your next workout, one tap to start.")
+        .description("Today's workout from your weekly plan, one tap to start.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -403,28 +526,95 @@ struct CaloriesWidget: Widget {
     }
 }
 
-// MARK: - Habits widget (tick boxes right on the Home Screen)
+// MARK: - Habits widget (week view, tap a row to tick today)
 
-struct HabitRow: View {
-    let item: HabitItem
-    let day: String
+struct WeekDots: View {
+    let h: WeekHabit
+    let size: CGFloat
+    let gap: CGFloat
     var body: some View {
-        Button(intent: ToggleHabitIntent(habit: item.id, day: day, done: !item.v)) {
-            HStack(spacing: 8) {
+        let col = Color(hex: h.c)
+        let t = OGHDay.index
+        HStack(spacing: gap) {
+            ForEach(0..<7, id: \.self) { i in
+                let done = h.dn.indices.contains(i) && h.dn[i]
+                let prev = i > 0 && h.dn[i - 1]
+                let next = i < 6 && h.dn[i + 1]
+                let sched = h.sc.indices.contains(i) ? h.sc[i] : true
                 ZStack {
-                    Circle().fill(item.v ? Color.oghLime : Color.clear)
-                    Circle().strokeBorder(Color.oghInk.opacity(item.v ? 0 : 0.35), lineWidth: 1.6)
-                    if item.v { Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy)) }
+                    if done {
+                        HStack(spacing: 0) {
+                            Rectangle().fill(prev ? col : .clear)
+                            Rectangle().fill(next ? col : .clear)
+                        }
+                        .frame(width: size + gap, height: size)
+                        Circle().fill(col)
+                        Image(systemName: "checkmark").font(.system(size: size * 0.5, weight: .heavy)).foregroundStyle(Color.oghInk)
+                    } else if i == t {
+                        Circle().fill(col.opacity(0.18))
+                        Circle().strokeBorder(col, lineWidth: 2)
+                    } else {
+                        Circle().fill(Color.oghInk.opacity(i > t ? 0.06 : (sched ? 0.12 : 0.05)))
+                    }
+                }
+                .frame(width: size, height: size)
+            }
+        }
+    }
+}
+
+struct WeekLetters: View {
+    let size: CGFloat
+    let gap: CGFloat
+    var body: some View {
+        HStack(spacing: gap) {
+            ForEach(0..<7, id: \.self) { i in
+                Text(["M", "T", "W", "T", "F", "S", "S"][i])
+                    .font(.system(size: 11, weight: i == OGHDay.index ? .heavy : .semibold))
+                    .opacity(i == OGHDay.index ? 1 : 0.45)
+                    .frame(width: size)
+            }
+        }
+    }
+}
+
+struct WeekHabitRow: View {
+    let h: WeekHabit
+    let size: CGFloat
+    let gap: CGFloat
+    var body: some View {
+        let doneToday = h.dn[OGHDay.index]
+        Button(intent: ToggleHabitIntent(habit: h.id, day: localToday(), done: !doneToday)) {
+            HStack(spacing: 6) {
+                Text(h.e ?? "✨").font(.system(size: size * 0.95))
+                Text(h.n).font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                Spacer(minLength: 4)
+                WeekDots(h: h, size: size, gap: gap)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct TodayHabitRow: View {
+    let h: WeekHabit
+    var body: some View {
+        let done = h.dn[OGHDay.index]
+        let col = Color(hex: h.c)
+        Button(intent: ToggleHabitIntent(habit: h.id, day: localToday(), done: !done)) {
+            HStack(spacing: 6) {
+                Text(h.e ?? "✨").font(.system(size: 15))
+                Text(h.n).font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                    .opacity(done ? 0.45 : 1)
+                Spacer(minLength: 2)
+                ZStack {
+                    Circle().fill(done ? col : col.opacity(0.18))
+                    if done { Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy)) } else { Circle().strokeBorder(col, lineWidth: 2) }
                 }
                 .frame(width: 20, height: 20)
-                Text(item.n)
-                    .font(.system(size: 13, weight: .semibold))
-                    .strikethrough(item.v, color: Color.oghInk.opacity(0.4))
-                    .opacity(item.v ? 0.45 : 1)
-                    .lineLimit(1).minimumScaleFactor(0.8)
-                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -436,44 +626,51 @@ struct HabitsWidgetView: View {
     @Environment(\.widgetFamily) var family
 
     var body: some View {
-        let today = entry.data?.todaysHabits
-        let items = today?.items ?? []
-        let done = items.filter(\.v).count
-        let room = family == .systemSmall ? 3 : family == .systemMedium ? 6 : 12
-        // Small shows what's left; bigger sizes keep the usual order, with what's left first if it doesn't all fit.
-        let shown: [HabitItem] = family == .systemSmall ? Array(items.filter { !$0.v }.prefix(room))
-            : items.count > room ? Array((items.filter { !$0.v } + items.filter(\.v)).prefix(room)) : items
-        VStack(alignment: .leading, spacing: family == .systemLarge ? 9 : 7) {
-            HStack {
-                Text("Habits").font(.system(size: 13, weight: .semibold))
-                Spacer()
-                if !items.isEmpty { Text("\(done)/\(items.count)").font(.system(size: 13, weight: .bold)) }
-            }
-            if today == nil {
-                Spacer(minLength: 0)
-                Text("Open OGH to load today's habits").font(.system(size: 13, weight: .medium)).opacity(0.7)
-                Spacer(minLength: 0)
-            } else if items.isEmpty {
-                Spacer(minLength: 0)
-                Text("No habits today").font(.system(size: 13, weight: .medium)).opacity(0.7)
-                Spacer(minLength: 0)
-            } else if shown.isEmpty {
-                Spacer(minLength: 0)
-                Text("All done ✓").font(.system(size: 24, weight: .bold))
-                Text("\(items.count) of \(items.count) today").font(.system(size: 12, weight: .medium)).opacity(0.7)
-                Spacer(minLength: 0)
-            } else if family == .systemMedium {
-                let half = Int((Double(shown.count) / 2).rounded(.up))
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(spacing: 7) { ForEach(Array(shown.prefix(half)), id: \.self) { HabitRow(item: $0, day: today!.day) } }
-                    VStack(spacing: 7) { ForEach(Array(shown.dropFirst(half)), id: \.self) { HabitRow(item: $0, day: today!.day) } }
+        let week = entry.data?.thisWeek
+        let t = OGHDay.index
+        let all = week?.it ?? []
+        let today = all.filter { $0.sc.indices.contains(t) ? ($0.sc[t] || $0.dn[t]) : true }
+        let done = today.filter { $0.dn[t] }.count
+        let size: CGFloat = family == .systemLarge ? 20 : 16
+        let gap: CGFloat = family == .systemLarge ? 6 : 4
+        VStack(alignment: .leading, spacing: family == .systemLarge ? 10 : 7) {
+            if family == .systemSmall {
+                HStack {
+                    Text("Habits").font(.system(size: 13, weight: .semibold))
+                    Spacer()
+                    if !today.isEmpty { Text("\(done)/\(today.count)").font(.system(size: 13, weight: .bold)) }
                 }
-                Spacer(minLength: 0)
             } else {
-                ForEach(shown, id: \.self) { HabitRow(item: $0, day: today!.day) }
+                HStack(spacing: 6) {
+                    Text(OGHDay.weekLabel).font(.system(size: 12, weight: .semibold)).opacity(0.6)
+                    Spacer()
+                    WeekLetters(size: size, gap: gap)
+                }
+            }
+            if week == nil {
+                Spacer(minLength: 0)
+                Text("Open OGH to load your habits").font(.system(size: 13, weight: .medium)).opacity(0.7)
+                Spacer(minLength: 0)
+            } else if today.isEmpty && family == .systemSmall {
+                Spacer(minLength: 0)
+                Text("Nothing today").font(.system(size: 13, weight: .medium)).opacity(0.7)
+                Spacer(minLength: 0)
+            } else if family == .systemSmall {
+                let left = today.filter { !$0.dn[t] }
+                if left.isEmpty {
+                    Spacer(minLength: 0)
+                    Text("All done ✓").font(.system(size: 22, weight: .bold))
+                    Spacer(minLength: 0)
+                } else {
+                    ForEach(Array(left.prefix(4)), id: \.self) { TodayHabitRow(h: $0) }
+                    Spacer(minLength: 0)
+                }
+            } else {
+                // Today's habits first, then the rest of the week's.
+                let rows = today + all.filter { x in !today.contains(where: { $0.id == x.id }) }
+                ForEach(Array(rows.prefix(family == .systemLarge ? 10 : 4)), id: \.self) { WeekHabitRow(h: $0, size: size, gap: gap) }
                 Spacer(minLength: 0)
             }
-            if !items.isEmpty { ProgressPill(value: Double(done) / Double(max(items.count, 1)), fill: .oghInk) }
         }
         .foregroundStyle(Color.oghInk)
     }
@@ -487,7 +684,7 @@ struct HabitsWidget: Widget {
                 .widgetURL(URL(string: "ogh://habits"))
         }
         .configurationDisplayName("Habits")
-        .description("Today's habits. Tap a circle to tick it off.")
+        .description("Your habits this week. Tap one to tick it off for today.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }

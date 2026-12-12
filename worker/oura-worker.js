@@ -14,6 +14,17 @@ const API = 'https://api.ouraring.com/v2/usercollection/daily_activity';
 const okKey = k => typeof k === 'string' && /^[a-z0-9]{16,64}$/.test(k);
 const okDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
 function applyTick(st, t) {
+  const hw = st.hw;
+  if (hw && Array.isArray(hw.it) && okDate(hw.wk)) {
+    let i = Math.round((Date.parse(t.d + 'T12:00:00Z') - Date.parse(hw.wk + 'T12:00:00Z')) / 86400000);
+    if (i >= 7 && i < 14) { // a new week has started since the app last synced
+      hw.wk = new Date(Date.parse(hw.wk + 'T12:00:00Z') + 7 * 86400000).toISOString().slice(0, 10);
+      hw.it.forEach(x => { x.dn = [false, false, false, false, false, false, false]; x.sc = [true, true, true, true, true, true, true]; });
+      i -= 7;
+    }
+    const h = hw.it.find(x => x.id === t.h);
+    if (h && i >= 0 && i < 7 && Array.isArray(h.dn)) h.dn[i] = t.v;
+  }
   if (st.hlD !== t.d && st.hlTomD === t.d && Array.isArray(st.hlTom)) { st.hl = st.hlTom; st.hlD = t.d; }
   if (st.hlD !== t.d || !Array.isArray(st.hl)) return;
   const h = st.hl.find(x => x.id === t.h);
