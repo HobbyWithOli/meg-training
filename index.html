@@ -182,10 +182,17 @@ body.focus header,body.focus nav.tab{display:none}
 .nrow{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--ln)}.nrow b{display:block;margin-bottom:4px}.nrow input[type=time]{width:auto;min-width:110px;margin:0 6px 6px 0}
 .hab{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--ln)}.hab:last-child{border:0}.hab b{display:block}
 .hab.off{opacity:.55}.hab .tick:disabled{opacity:.4}
-.hd{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;margin-top:6px;max-width:300px}.hd i{aspect-ratio:1;border-radius:3px}.hd i.y{background:var(--lime)}.hd i.n{border:1.5px solid var(--ln)}
+.hd{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;margin-top:6px;max-width:300px}.hd i{display:block;aspect-ratio:1;border-radius:3px}.hd i.y{background:var(--lime)}.hd i.n{border:1.5px solid var(--ln)}
 .water{background:linear-gradient(to top,rgba(98,182,236,.38) var(--lv),var(--card) var(--lv));min-height:0;transition:background .4s}
 .cups{display:flex;gap:4px;flex-wrap:wrap}.cups i{width:14px;height:20px;border:2px solid var(--sky);border-top:0;border-radius:0 0 5px 5px}.cups i.on{background:var(--sky)}
 .eve{color:var(--ink)}
+</style>
+<style>
+.sbx{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;margin:10px 0 4px}.sbx span{display:flex;flex-direction:column;align-items:center;gap:2px}.sbx small{font-size:10px;color:var(--mut)}
+.sbx i{display:block;width:100%;aspect-ratio:1;border-radius:4px}.sbx i.y{background:var(--lime)}.sbx i.h{background:linear-gradient(135deg,var(--lime) 50%,var(--bl) 50%)}.sbx i.n{border:1.5px solid var(--ln)}
+.hw{gap:10px}.hchips{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.hc{min-height:38px;padding:0 12px;border-radius:999px;background:var(--bl);color:var(--ink);font-weight:500;font-size:14px}.hc span{opacity:.6}
+.hc.on{background:var(--lime);color:var(--blk)}
 </style>
 <nav class="tab" aria-label="Sections">
   <button id="nHome" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
@@ -325,6 +332,13 @@ function home(){
   <div class="tile wide water" style="--lv:${Math.min(100,(+S.water[sel]||0)/G.water*100)}%"><div class="row sb" style="width:100%"><span class="k" style="width:auto">Water</span><span class="s">${fmtL(+S.water[sel]||0)} of ${fmtL(G.water)}${(+S.water[sel]||0)>=G.water?' ✓':''}</span></div>
   <div class="row sb" style="width:100%;align-items:center"><div class="cups">${Array.from({length:Math.ceil(G.water/250)},(_,i)=>`<i class="${i<Math.floor((+S.water[sel]||0)/250)?'on':''}"></i>`).join('')}</div>
   <div class="row"><button class="ghost ib" data-wat="-250" aria-label="Remove a glass">−</button><button class="pri" data-wat="250">+ Glass</button></div></div></div>
+  ${(()=>{const t=today(),L=[...(S.routine||[]).map(r=>[r,'m']),...(S.habits||[]).map(r=>[r,'a']),...(S.eroutine||[]).map(r=>[r,'e'])].filter(([r])=>sched(r,t));
+   if(!S.routine&&!S.habits&&!S.eroutine)return `<div class="tile wide"><div class="row sb" style="width:100%"><span class="k" style="width:auto">Today's habits</span><button class="sec" data-go="habits">Set up</button></div><span class="s">Morning and evening routines plus any daily goals, like reading 10 pages.</span></div>`;
+   const dn=L.filter(([r])=>hDone(r,t)).length;
+   return `<div class="tile wide hw"><div class="row sb" style="width:100%"><span class="k" style="width:auto">Today's habits</span><span class="s">${L.length?dn+' of '+L.length+' done':'Nothing scheduled today'}</span></div>
+   ${L.length?`<span class="mtr" style="height:8px;display:block;width:100%"><i class="${dn===L.length?'full':''}" style="width:${dn/L.length*100}%"></i></span>`:''}
+   <div class="hchips">${L.map(([r,k])=>{const d=hDone(r,t),cnt=isAny(r)&&r.target&&!d;return `<button class="hc ${d?'on':''} k${k}" ${cnt?`data-hst="${r.id}.1"`:`data-htick="${r.id}"`}>${d?'✓ ':''}${esc(r.n)}${isAny(r)&&r.target?` <span>${hVal(r,t)}/${r.target}</span>`:''}</button>`}).join('')}</div>
+   <button class="lnk" data-go="habits" style="align-self:flex-start">Open habits</button></div>`})()}
  </section>
 
  ${showCk?`<div class="card sat row sb"><div><h3>${dw===6?'Weekly check-in':co?"Missed last week's check-in?":"Missed Saturday's check-in?"}</h3><span class="mut sm">${ckDone(co)?'Done for this week. Nice.':(co?'Pilates last week':'Pilates this week')+', then measurements.'}</span></div><button data-go="meas">${ckDone(co)?'Edit':'Start'}</button></div>`:''}
@@ -433,16 +447,18 @@ function hRow(r,t,grid){const on=sched(r,t),d=hDone(r,t),st=hStreak(r),ks=lastN(
  ${grid?`<div class="hd">${ks.map(k=>`<i class="${sched(r,k)?(hDone(r,k)?'y':'n'):''}" title="${short(k)}"></i>`).join('')}</div>`:''}</div></div>`}
 function hStreak(r){let n=0,k=today();if(sched(r,k)&&!hDone(r,k))k=shift(k,-1);for(let i=0;i<400;i++){if(sched(r,k)){if(hDone(r,k))n++;else break}k=shift(k,-1)}return n}
 function hSection(kind){const L=rList(kind),t=today(),ks=lastN(14),title=kind==='e'?'Evening routine':kind==='a'?'Daily habits':'Morning routine',ed=kind==='e'?'routineE':kind==='a'?'routineA':'routine';
- if(!L||!L.length)return `<div class="card"><div class="row sb"><h3>${title}</h3><button class="sec" data-go="${ed}">Set up</button></div><p class="sm mut">${kind==='a'?'Goals for any time of day, like reading 10 pages or 10 minutes of meditation. Set a target and count up, or just tick them off.':kind==='e'?'Add the things you do to wind down. From 6pm the app walks you through them.':'Add the things you do each morning. The app walks you through them when you first open it.'}</p></div>`;
+ if(!L||!L.length)return `<div class="card"><div class="row sb"><h3>${title}</h3><button class="sec" data-go="${ed}">Set up</button></div>${secBoxes([])}<p class="sm mut">${kind==='a'?'Goals for any time of day, like reading 10 pages or 10 minutes of meditation. Set a target and count up, or just tick them off.':kind==='e'?'Add the things you do to wind down. From 6pm the app walks you through them.':'Add the things you do each morning. The app walks you through them when you first open it.'}</p></div>`;
  const todays=L.filter(r=>sched(r,t)),dn=todays.filter(r=>hDone(r,t)).length;
  return `<div class="card"><div class="row sb"><div><h3>${title}</h3><span class="sm mut">${todays.length?dn+' of '+todays.length+' done today':'Nothing scheduled today'}</span></div><button class="ghost" data-go="${ed}">Edit</button></div>
+ ${secBoxes(L)}
  ${L.map(r=>hRow(r,t,true)).join('')}</div>`}
+function secBoxes(L){const ks=lastN(14);return `<div class="sbx">${ks.map(k=>{const sc=L.filter(r=>sched(r,k)),d=sc.filter(r=>hDone(r,k)).length,c=!sc.length?'':d===sc.length?'y':d?'h':'n';return `<span><i class="${c}" title="${short(k)}: ${d}/${sc.length}"></i><small>${'SMTWTFS'[parse(k).getDay()]}</small></span>`}).join('')}</div>`}
 function habits(){const all=(S.routine||[]).concat(S.eroutine||[],S.habits||[]),ks=lastN(14);
  const pct=ks.map(k=>{const sc=all.filter(r=>sched(r,k));return sc.length?Math.round(sc.filter(r=>hDone(r,k)).length/sc.length*100):0});
  app.innerHTML=`<div class="whead"><div><h2>Habits</h2><span class="mut sm">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</span></div></div>
- ${all.length?`<div class="card"><div class="row sb"><h3>Last 14 days</h3><span class="sm mut">${(n=>n+(n===1?' perfect day':' perfect days'))(ks.filter((k,i)=>pct[i]===100).length)}</span></div>${bars(pct,100,v=>v>=100,[short(ks[0]),'today'])}<p class="sm mut" style="margin:6px 0 0">Share of scheduled habits done each day. Blue means all of them.</p></div>`:''}
+ ${all.length?`<div class="card"><div class="row sb"><h3>Last 14 days</h3><span class="sm mut">${(n=>n+(n===1?' perfect day':' perfect days'))(ks.filter((k,i)=>pct[i]===100).length)}</span></div>${bars(pct,100,v=>v>=100,[short(ks[0]),'today'])}<p class="sm mut" style="margin:6px 0 0">Share of scheduled habits done each day. Blue means all of them.</p>${secBoxes(all)}</div>`:''}
  ${hSection('a')}${hSection('m')}${hSection('e')}
- <p class="sm mut" style="text-align:center">Little squares show the last 14 days: filled means done, outlined means missed, blank means not scheduled.</p>`}
+ <p class="sm mut" style="text-align:center">Squares show the last 14 days: lime means done, half means some done, outlined means missed, blank means nothing scheduled.</p>`}
 
 /* good morning flow */
 let gmSteps=[],gmI=0,slowIn=false,lastGm=-1,gmK='m';
