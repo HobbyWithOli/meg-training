@@ -700,7 +700,7 @@ async function startScan(){
 function stopScan(){try{scanCtl&&scanCtl.stop()}catch(e){}scanCtl=null;$('scan').style.display='none'}
 
 /* ---------- Oura ---------- */
-const OURA_WORKER='';
+const OURA_WORKER='https://ogh-link.hobbywitholimail.workers.dev';
 S.oura=S.oura||null;S.stepSrc=S.stepSrc||{};
 const ouraBase=()=>(S.ouraWorker||OURA_WORKER||'').replace(/\/$/,'');
 function ouraConnect(){const b=ouraBase();if(!b){toast('Oura connection not set up yet');return}
