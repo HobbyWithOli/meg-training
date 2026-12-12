@@ -719,12 +719,29 @@ async function ouraSync(force){const b=ouraBase();if(!S.oura||!b||ouraBusy)retur
 /* ---------- notifications ---------- */
 const NDEF={morning:{on:1,t:'07:30'},water:{on:1,t:['11:00','14:00','17:00']},workout:{on:1,t:'17:30',days:[1,3,5]},evening:{on:1,t:'18:00'},checkin:{on:1,t:'09:00'},habits:{on:1,t:'21:00'}};
 S.notif=S.notif||{on:false,prefs:JSON.parse(JSON.stringify(NDEF))};
-const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-const nid=()=>{if(!S.notif.id){S.notif.id=Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>(x%36).toString(36)).join('');save()}return S.notif.id};
+const NATIVE=!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.ogh);
+const toNative=m=>{try{NATIVE&&window.webkit.messageHandlers.ogh.postMessage(m)}catch(e){}};
+const standalone=()=>NATIVE||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const nid=()=>{if(window.OGH_WIDGET_ID&&S.notif.id!==window.OGH_WIDGET_ID){S.notif.id=window.OGH_WIDGET_ID;save()}if(!S.notif.id){S.notif.id=Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>(x%36).toString(36)).join('');save()}return S.notif.id};
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 const post=(path,body)=>fetch(ouraBase()+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
 const u8=b=>{const s=atob(b.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((b.length+3)%4));return Uint8Array.from(s,c=>c.charCodeAt(0))};
+/* native (iPhone app) reminders: scheduled on the phone for the next 7 days */
+function nativeSchedule(){if(!NATIVE||!S.notif.on)return;const P=S.notif.prefs,t=today(),out=[],now=new Date();
+ const stt={gm:S.gm===t,ge:S.ge===t,water:+S.water[t]||0,wk:S.sessions.some(x=>x.date===t),wkWeek:week(0).length,ck:ckDone(0),left:(S.habits||[]).filter(r=>sched(r,t)&&!hDone(r,t)).map(r=>r.n)};
+ const add=(k,d,time,title,body)=>{const[h,m]=String(time).split(':').map(Number);const when=parse(d);when.setHours(h,m||0,0,0);if(when>now)out.push({id:k+'_'+d,title,body,y:when.getFullYear(),mo:when.getMonth()+1,d:when.getDate(),h,mi:m||0})};
+ for(let i=0;i<7;i++){const d=shift(t,i),dw=parse(d).getDay(),isT=i===0;
+  if(P.morning.on&&!(isT&&stt.gm))add('morning',d,P.morning.t,'Good morning, Meg','Your weigh-in and morning routine are ready.');
+  if(P.water.on)P.water.t.forEach((x,j)=>{if(!(isT&&stt.water>=G.water))add('water'+j,d,x,'Water check',isT?`${fmtL(stt.water)} of ${fmtL(G.water)} so far today.`:'Time for a glass of water.')});
+  if(P.workout.on&&P.workout.days.includes(dw)&&!(isT&&(stt.wk||stt.wkWeek>=3)))add('workout',d,P.workout.t,'Workout time',`${D[nextType()].name} is up next. About 45 minutes, or Quick 20 if you're short on time.`);
+  if(P.evening.on&&!(isT&&stt.ge))add('evening',d,P.evening.t,'Good evening, Meghan','Time to wind down with your evening routine.');
+  if(P.checkin.on&&dw===6&&!(isT&&stt.ck))add('checkin',d,P.checkin.t,'Saturday check-in','Pilates count and measurements. Two minutes.');
+  if(P.habits.on&&(S.habits||[]).length&&!(isT&&!stt.left.length))add('habits',d,P.habits.t,'Daily habits',isT?`Still to do today: ${stt.left.slice(0,3).join(', ')}.`:'Anything left to tick off today?');
+ }
+ toNative({type:'schedule',items:out.slice(0,60)})}
+window.oghNotifResult=ok=>{if(ok){S.notif.on=true;save();nativeSchedule();render();toast('Notifications on')}else toast('Notifications were not allowed. Turn them on in iPhone Settings › OGH.')};
 async function notifOn(){
+ if(NATIVE){toNative({type:'notifPermission'});return}
  if(!ouraBase()){toast('Needs the Cloudflare link first');return}
  if(!standalone()){toast('Open the app from your Home Screen first');return}
  try{const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Notifications were not allowed');return}
@@ -734,15 +751,15 @@ async function notifOn(){
   const r=await post('/subscribe',{id:nid(),sub:sub.toJSON(),prefs:S.notif.prefs});if(!r.ok)throw 0;
   S.notif.on=true;save();syncState(true);render();toast('Notifications on');
  }catch(e){toast("Couldn't turn notifications on. Try again in a moment.")}}
-async function notifOff(){try{const reg=await navigator.serviceWorker.ready;const s=await reg.pushManager.getSubscription();s&&await s.unsubscribe();post('/unsubscribe',{id:nid()})}catch(e){}S.notif.on=false;save();render();toast('Notifications off')}
-let prefT;function pushPrefs(){clearTimeout(prefT);prefT=setTimeout(()=>{if(S.notif.on&&ouraBase())post('/prefs',{id:nid(),prefs:S.notif.prefs}).catch(()=>{})},800)}
+async function notifOff(){if(NATIVE){S.notif.on=false;save();toNative({type:'schedule',items:[]});render();toast('Notifications off');return}try{const reg=await navigator.serviceWorker.ready;const s=await reg.pushManager.getSubscription();s&&await s.unsubscribe();post('/unsubscribe',{id:nid()})}catch(e){}S.notif.on=false;save();render();toast('Notifications off')}
+let prefT;function pushPrefs(){clearTimeout(prefT);prefT=setTimeout(()=>{nativeSchedule();if(S.notif.on&&ouraBase())post('/prefs',{id:nid(),prefs:S.notif.prefs}).catch(()=>{})},800)}
 let stT;function syncState(now){if(!ouraBase())return;clearTimeout(stT);stT=setTimeout(()=>{const t=today(),dw=new Date().getDay();
  const all=[...(S.routine||[]),...(S.habits||[]),...(S.eroutine||[])].filter(r=>sched(r,t)),left=(S.habits||[]).filter(r=>sched(r,t)&&!hDone(r,t)).map(r=>r.n);
  post('/state',{id:nid(),state:{d:t,gm:S.gm===t,ge:S.ge===t,water:+S.water[t]||0,waterGoal:G.water,wkToday:S.sessions.some(x=>x.date===t),wkWeek:week(0).length,next:D[nextType()].name,nextKey:nextType(),nextSub:D[nextType()].sub,ouraKey:S.oura&&S.oura.linked?S.oura.key:null,ck:dw!==6||ckDone(0),habitsLeft:left,
-  habitsDone:all.filter(r=>hDone(r,t)).length,habitsTotal:all.length,allLeft:all.filter(r=>!hDone(r,t)).map(r=>r.n),kcal:kc(t),kcalGoal:G.kcal,p:pr(t),pGoal:G.p,fib:fbr(t),fibGoal:G.fib,steps:steps(t),stepsGoal:G.steps,w:+day(t).w||null}}).catch(()=>{})},now?0:2500)}
+  habitsDone:all.filter(r=>hDone(r,t)).length,habitsTotal:all.length,allLeft:all.filter(r=>!hDone(r,t)).map(r=>r.n),kcal:kc(t),kcalGoal:G.kcal,p:pr(t),pGoal:G.p,fib:fbr(t),fibGoal:G.fib,steps:steps(t),stepsGoal:G.steps,w:+day(t).w||null}}).then(()=>toNative({type:'reloadWidgets'})).catch(()=>{});nativeSchedule()},now?0:2500)}
 let wScript=null;function loadWScript(){if(wScript)return;fetch('widget/ogh-widget.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{wScript=t}).catch(()=>{})}
 const WKINDS=[['steps','Steps'],['calories','Calories'],['protein','Protein'],['fibre','Fibre'],['workouts','Workouts']];
-function widgetCard(){if(ouraBase())loadWScript();
+function widgetCard(){if(NATIVE)return `<div class="card"><h3>Home Screen widgets</h3><ol class="sm" style="padding-left:18px;margin:8px 0"><li>Long-press the Home Screen and tap <b>Edit → Add Widget</b>.</li><li>Search for <b>OGH</b> and add Steps, Calories, Protein, Fibre or Workout.</li><li>Drag Calories, Protein and Fibre onto each other to swipe between them.</li></ol></div>`;if(ouraBase())loadWScript();
  return `<div class="card"><div class="row sb"><h3>Home Screen widgets</h3><span class="sm mut">Via Scriptable</span></div>
  ${!ouraBase()?'<p class="sm mut">Switches on with the Cloudflare link.</p>':`<ol class="sm" style="padding-left:18px;margin:8px 0">
  <li>Install the free <b>Scriptable</b> app.</li><li>Tap a <b>Copy</b> button below. In Scriptable tap <b>+</b>, paste, and name it as shown (e.g. <b>OGH Steps</b>). Repeat for each widget you want.</li>
@@ -753,7 +770,7 @@ function notifCard(){const P=S.notif.prefs,on=S.notif.on;
  const row=(k,lab,inner)=>`<div class="nrow"><button class="chip ${P[k].on?'on':''}" data-ntog="${k}" aria-pressed="${!!P[k].on}">${P[k].on?'On':'Off'}</button><div style="flex:1"><b>${lab}</b>${inner}</div></div>`;
  const tm=(k,i)=>`<input type="time" data-ntime="${k}${i!=null?'.'+i:''}" value="${esc(i!=null?P[k].t[i]:P[k].t)}" aria-label="Time">`;
  let body;
- if(!ouraBase())body='<p class="sm mut">Switches on with the Cloudflare link (the same setup as Oura).</p>';
+ if(!ouraBase()&&!NATIVE)body='<p class="sm mut">Switches on with the Cloudflare link (the same setup as Oura).</p>';
  else if(!standalone())body='<p class="sm mut">iPhones only allow notifications for apps opened from the Home Screen. In Safari tap Share, then Add to Home Screen, and open it from there.</p>';
  else if(!on)body='<p class="sm mut">Gentle reminders for the morning, water, workouts, the evening routine, Saturday check-in and daily habits. Reminders skip themselves when you\'ve already done the thing.</p><button class="pri" style="width:100%" data-go="non">Turn on notifications</button>';
  else body=`${row('morning','Good morning',tm('morning'))}${row('water','Water reminders',`<div class="row" style="flex-wrap:wrap">${P.water.t.map((x,i)=>tm('water',i)).join('')}</div><span class="sm mut">Only if you're under target</span>`)}
@@ -888,6 +905,7 @@ app.addEventListener('click',ev=>{
  if(g==='non'){notifOn();return}
  if(b.dataset.wcopy){if(!wScript){toast('Still loading, tap again in a second');loadWScript();return}const k=b.dataset.wcopy,txt=wScript.replace('__BASE__',ouraBase()).replace('__ID__',nid()).replace('__KIND__',k);syncState(true);try{navigator.clipboard.writeText(txt).then(()=>toast(`Copied. Name it "OGH ${WKINDS.find(x=>x[0]===k)[1]}" in Scriptable`),()=>toast("Couldn't copy, try again"))}catch(e){toast("Couldn't copy, try again")}return}
  if(g==='noff'){if(armed==='noff'){armed=null;notifOff()}else{armed='noff';render()}return}
+ if(g==='ntest'&&NATIVE){toNative({type:'test'});toast('Test arrives in 5 seconds');return}
  if(g==='ntest'){post('/test',{id:nid()}).then(r=>toast(r.ok?'Test sent':'Test failed')).catch(()=>toast('Test failed'));return}
  if(b.dataset.ntog){const P=S.notif.prefs[b.dataset.ntog];P.on=P.on?0:1;save();pushPrefs();render();return}
  if(b.dataset.nday){const P=S.notif.prefs.workout,d=+b.dataset.nday;P.days=P.days.includes(d)?P.days.filter(x=>x!==d):[...P.days,d];save();pushPrefs();render();return}
@@ -923,8 +941,8 @@ app.addEventListener('click',ev=>{
   if(!ex.some(e=>e.sets.length)){toast('Tick at least one set first');return}
   S.sessions.push({id:Date.now(),date:A.date,type:A.type,quick:A.quick,warm:(A.warm||[]).length,mins:Math.round((Date.now()-A.start)/60000),ex});
   S.active=null;armed=null;save();view='home';tEnd=0;tick();render();scrollTo(0,0);toast(`${D[A.type].name} saved: ${week(0).length}/3 this week`)}
- if(g==='copy'){const t=JSON.stringify({sessions:S.sessions,steps:S.steps,levels:S.levels,days:S.days,meas:S.meas,goals:S.goals,pil:S.pil,food:S.food,myfoods:S.myfoods,routine:S.routine,eroutine:S.eroutine,rlog:S.rlog,water:S.water,habits:S.habits,hlog:S.hlog});$('bk').value=t;try{navigator.clipboard.writeText(t).then(()=>toast('Backup copied'),()=>toast('Select the box and copy it'))}catch(e){toast('Select the box and copy it')}}
- if(g==='load'){try{const o=JSON.parse($('bk').value);if(!Array.isArray(o.sessions))throw 0;Object.assign(S,{sessions:o.sessions,steps:o.steps||{},levels:o.levels||{},days:o.days||{},meas:o.meas||{},pil:o.pil||{},food:o.food||S.food,myfoods:o.myfoods||S.myfoods,routine:o.routine||S.routine,eroutine:o.eroutine||S.eroutine,rlog:o.rlog||S.rlog,water:o.water||S.water,habits:o.habits||S.habits,hlog:o.hlog||S.hlog});Object.assign(G,o.goals||{});save();render();toast('Backup restored')}catch(e){toast('That backup text did not work')}}
+ if(g==='copy'){const t=JSON.stringify({sessions:S.sessions,steps:S.steps,levels:S.levels,days:S.days,meas:S.meas,goals:S.goals,oura:S.oura,ouraWorker:S.ouraWorker,pil:S.pil,food:S.food,myfoods:S.myfoods,routine:S.routine,eroutine:S.eroutine,rlog:S.rlog,water:S.water,habits:S.habits,hlog:S.hlog});$('bk').value=t;try{navigator.clipboard.writeText(t).then(()=>toast('Backup copied'),()=>toast('Select the box and copy it'))}catch(e){toast('Select the box and copy it')}}
+ if(g==='load'){try{const o=JSON.parse($('bk').value);if(!Array.isArray(o.sessions))throw 0;Object.assign(S,{sessions:o.sessions,steps:o.steps||{},levels:o.levels||{},days:o.days||{},meas:o.meas||{},oura:o.oura||S.oura,ouraWorker:o.ouraWorker||S.ouraWorker,pil:o.pil||{},food:o.food||S.food,myfoods:o.myfoods||S.myfoods,routine:o.routine||S.routine,eroutine:o.eroutine||S.eroutine,rlog:o.rlog||S.rlog,water:o.water||S.water,habits:o.habits||S.habits,hlog:o.hlog||S.hlog});Object.assign(G,o.goals||{});save();render();toast('Backup restored')}catch(e){toast('That backup text did not work')}}
 });
 function deepLink(){const h=location.hash,m=h.match(/^#start-(push|pull|legs)$/);if(!m&&h!=='#food')return false;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  if(m){if(S.active){view='work';render()}else start(m[1])}else{sel=today();view='food';render();scrollTo(0,0)}return true}
