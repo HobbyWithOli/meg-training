@@ -151,7 +151,7 @@ function home(){
  const vals=days.map(d=>+S.steps[ds(d)]||0),max=Math.max(18000,...vals),G=15000;
  const logged=vals.filter(v=>v>0),avg=logged.length?Math.round(logged.reduce((a,b)=>a+b,0)/logged.length):0;
  app.innerHTML=`
- ${S.active?`<div class="card next"><span class="mut">Workout in progress</span><h2>${D[S.active.type].name}</h2><button class="pri" data-go="resume">Carry on</button></div>`:
+ ${S.active?`<div class="card next"><span class="mut">Workout in progress</span><h2>${D[S.active.type].name}</h2><div class="row"><button class="pri" style="flex:2" data-go="resume">Carry on</button><button class="ghost" style="flex:1" data-go="discard">${armed==='discard'?'Tap again to cancel':'Cancel workout'}</button></div></div>`:
  `<div class="card next"><span class="mut">${done.length>=3?'Week done. Bonus session?':'Next up'}</span><h2>${D[nt].name}</h2><span class="mut">${D[nt].sub} · about 40 min</span>
  <div class="row"><button class="pri" style="flex:2" data-start="${nt}">Start ${D[nt].name}</button><button class="sec" style="flex:1" data-start="${nt}" data-quick="1">Quick 20</button></div></div>`}
  <div class="wk">${ORDER.map(t=>`<button class="${done.includes(t)?'dn':''}" data-start="${t}"><b>${done.includes(t)?'✓ ':''}${D[t].name}</b><span>${D[t].sub}</span></button>`).join('')}</div>
@@ -173,7 +173,7 @@ function start(t,q){
 
 function work(){
  const A=S.active,W=D[A.type];
- app.innerHTML=`<div class="whead"><div><h2>${W.name}${A.quick?' · quick':''}</h2><span class="mut sm">${W.sub}</span></div><button class="ghost" data-go="home">Back</button></div>
+ app.innerHTML=`<div class="whead"><div><h2>${W.name}${A.quick?' · quick':''}</h2><span class="mut sm">${W.sub}</span></div><div class="row"><button class="ghost" data-go="home">Back</button><button class="ghost" data-go="discard">${armed==='discard'?'Tap again to cancel':'Cancel workout'}</button></div></div>
  ${A.ex.map((e,ei)=>{const d=exDef(e.id),l=lastFor(e.id),tp=tip(d);
  return `<div class="card ex"><h3>${d.n}</h3><div class="tgt">${e.sets.length} × ${d.r[0]}–${d.r[1]} ${d.u||'reps'}</div>
  <p class="mut sm" style="margin:6px 0">${d.t}</p>
@@ -185,7 +185,7 @@ function work(){
  <input type="number" inputmode="numeric" min="0" placeholder="${l?.sets[si]?.reps??d.r[0]} ${d.u&&d.u.startsWith('sec')?'s':'reps'}" aria-label="reps" data-f="reps" data-e="${ei}" data-s="${si}" value="${esc(s.reps)}">
  <button class="tick ${s.done?'on':''}" data-tick="${ei}.${si}" aria-label="Set done">✓</button></div>`).join('')}</div>`}).join('')}
  <button class="pri" style="width:100%;font-size:18px" data-go="finish">Finish and save</button>
- <button class="ghost" style="width:100%;margin-top:10px" data-go="discard">${armed==='discard'?'Tap again to discard':'Discard workout'}</button>`;
+ <button class="ghost" style="width:100%;margin-top:10px" data-go="discard">${armed==='discard'?'Tap again to cancel':'Cancel workout'}</button>`;
 }
 
 function hist(){
@@ -222,7 +222,7 @@ app.addEventListener('click',ev=>{
  if(b.dataset.del){const id=+b.dataset.del;if(armed==='del'+id){S.sessions=S.sessions.filter(s=>s.id!==id);armed=null;save()}else armed='del'+id;render();return}
  if(g==='resume'){view='work';render()}
  if(g==='home'){view='home';armed=null;render()}
- if(g==='discard'){if(armed==='discard'){S.active=null;armed=null;save();view='home'}else armed='discard';render()}
+ if(g==='discard'){if(armed==='discard'){S.active=null;armed=null;save();view='home';tEnd=0;tick();toast('Workout cancelled')}else armed='discard';render()}
  if(g==='finish'){const A=S.active,ex=A.ex.map(e=>({id:e.id,lvl:e.lvl,sets:e.sets.filter(s=>s.done).map(s=>({kg:s.kg,reps:s.reps}))}));
   if(!ex.some(e=>e.sets.length)){toast('Tick at least one set first');return}
   S.sessions.push({id:Date.now(),date:A.date,type:A.type,quick:A.quick,mins:Math.round((Date.now()-A.start)/60000),ex});
