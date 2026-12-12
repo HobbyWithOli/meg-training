@@ -45,7 +45,7 @@ export default {
       if (!code || !okKey(key)) return page('Not connected', 'Oura did not finish the sign-in. Go back and try again.');
       const r = await fetch(TOKEN, {
         method: 'POST',
-        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        headers: { 'content-type': 'application/x-www-form-urlencoded', 'User-Agent': 'OGH/1.0' },
         body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri, client_id: env.OURA_CLIENT_ID, client_secret: env.OURA_CLIENT_SECRET }),
       });
       if (!r.ok) return page('Not connected', 'Oura refused the sign-in. Go back and try again.');
@@ -63,7 +63,7 @@ export default {
       if (Date.now() > t.exp) {
         const r = await fetch(TOKEN, {
           method: 'POST',
-          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          headers: { 'content-type': 'application/x-www-form-urlencoded', 'User-Agent': 'OGH/1.0' },
           body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: t.r, client_id: env.OURA_CLIENT_ID, client_secret: env.OURA_CLIENT_SECRET }),
         });
         if (!r.ok) { await env.OURA_KV.delete(key); return json({ error: 'reconnect' }, 401); }
@@ -71,7 +71,7 @@ export default {
         t = { a: n.access_token, r: n.refresh_token || t.r, exp: Date.now() + (n.expires_in || 86400) * 1000 - 60000 };
         await env.OURA_KV.put(key, JSON.stringify(t));
       }
-      const r = await fetch(`${API}?start_date=${start}&end_date=${end}`, { headers: { Authorization: `Bearer ${t.a}` } });
+      const r = await fetch(`${API}?start_date=${start}&end_date=${end}`, { headers: { Authorization: `Bearer ${t.a}`, 'User-Agent': 'OGH/1.0' } });
       if (r.status === 401) return json({ error: 'reconnect' }, 401);
       if (!r.ok) return json({ error: 'oura ' + r.status }, 502);
       const d = await r.json(), steps = {};
