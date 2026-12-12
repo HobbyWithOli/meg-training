@@ -469,6 +469,7 @@ function hist(){
 }
 
 let lastList=[];
+const syncSv=()=>document.querySelectorAll('[data-fsv]').forEach(c=>c.classList.toggle('on',Math.abs((+fAdd.g||0)/unitOf(fAdd.pick)-(+c.dataset.fsv))<1e-6));
 /* ---------- food diary ---------- */
 const MEALS=[['b','Breakfast'],['l','Lunch'],['d','Dinner'],['s','Snacks']];
 // basic foods: name, kcal, protein, carbs, fat per 100g, default portion [label, grams]
@@ -500,6 +501,7 @@ async function offBarcode(code){
   fAdd.mode='custom';fAdd.custom={code,n:'',kcal:'',p:'',c:'',f:'',g:100};toast("Not in the database yet, so add it once and it'll scan next time");render();
  }catch(e){fAdd.busy=false;fAdd.err="Couldn't look that barcode up. Try again or search by name.";render()}}
 function pickFood(f,g){fAdd.pick=f;fAdd.mode='portion';fAdd.g=g??(f.serv?f.serv[1]:100);fAdd.busy=false;render();scrollTo(0,0)}
+const unitOf=f=>f&&f.serv?f.serv[1]:100;
 const calc=(f,g)=>({kcal:+(f.per.kcal*g/100).toFixed(1),p:+(f.per.p*g/100).toFixed(1),c:+(f.per.c*g/100).toFixed(1),f:+(f.per.f*g/100).toFixed(1)});
 function addEntry(f,g,meal){const k=sel,v=calc(f,g),e={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),meal,n:f.n,b:f.b||'',g,...v,src:f};
  (S.food[k]=S.food[k]||[]).push(e);S.recent=[{...f}].concat(S.recent.filter(x=>x.id!==f.id)).slice(0,40);save()}
@@ -516,7 +518,7 @@ function food(){
  </div>
  <div class="card" style="padding:14px 18px"><div class="row sb sm"><span>Carbs <b>${C} g</b></span><span>Fat <b>${F} g</b></span><span>Protein <b>${P} g</b></span></div>${bar(K,G.kcal,K>G.kcal+100?'over':'')}</div>
  ${MEALS.map(([m,n])=>{const it=es.filter(e=>e.meal===m),yi=y.filter(e=>e.meal===m);return `<div class="card"><div class="row sb"><h3>${n}</h3><span class="sm mut">${Math.round(sum(it,'kcal'))} kcal · ${Math.round(sum(it,'p'))} g protein</span></div>
-  ${it.map(e=>`<button class="fe" data-fedit="${e.id}"><span><b>${esc(e.n)}</b><span class="sm mut">${e.q?'Quick add':esc(e.g)+' g'}${e.b?' · '+esc(e.b):''}</span></span><span class="sm" style="text-align:end"><b>${Math.round(e.kcal)}</b> kcal<br><span class="mut">${Math.round(e.p)} g P</span></span></button>`).join('')}
+  ${it.map(e=>`<button class="fe" data-fedit="${e.id}"><span><b>${esc(e.n)}</b><span class="sm mut">${e.q?'Quick add':(e.src&&e.src.serv?+(e.g/e.src.serv[1]).toFixed(2)+' × '+esc(e.src.serv[0].replace(/^1 /,''))+' · ':'')+esc(e.g)+' g'}${e.b?' · '+esc(e.b):''}</span></span><span class="sm" style="text-align:end"><b>${Math.round(e.kcal)}</b> kcal<br><span class="mut">${Math.round(e.p)} g P</span></span></button>`).join('')}
   <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="sec" data-fadd="${m}">+ Add food</button>${!it.length&&yi.length?`<button class="ghost" data-fcopy="${m}">Copy yesterday's ${n.toLowerCase()}</button>`:''}</div></div>`}).join('')}
  <p class="sm mut" style="text-align:center">Food data from Open Food Facts, a free community database. Check labels on anything that looks off.</p>`;
 }
@@ -525,8 +527,9 @@ function addView(){
  let h=`<div class="whead"><div><h2>${fAdd.edit?'Edit food':'Add to '+M[fAdd.meal].toLowerCase()}</h2><span class="mut sm">${sel===today()?'Today':nice(sel)}</span></div><button class="ghost" data-go="food">${fAdd.mode==='list'?'Done':'Back'}</button></div>`;
  if(fAdd.mode==='portion'&&f){const v=calc(f,+fAdd.g||0),servs=[f.serv,['100 g',100]].filter((x,i,arr)=>x&&!(i===1&&arr[0]&&arr[0][1]===100));
   h+=`<div class="card"><h3 style="font-size:22px">${esc(f.n)}</h3><div class="sm mut">${esc(f.b||'')}${f.b?' · ':''}per 100 g: ${Math.round(f.per.kcal)} kcal, ${f.per.p} g protein</div>
-  <div class="chips">${servs.map(s=>`<button class="chip ${+fAdd.g===s[1]?'on':''}" data-fg="${s[1]}">${esc(s[0])} (${s[1]} g)</button>`).join('')}</div>
-  <label class="sm mut" for="fG" style="font-weight:600">Amount (g)</label><input id="fG" type="number" inputmode="decimal" min="0" step="1" value="${esc(fAdd.g)}">
+  <div class="grid2" style="align-items:end"><div><label for="fS">${f.serv?'Servings of '+esc(f.serv[0].replace(/^1 /,''))+' ('+f.serv[1]+' g)':'Servings of 100 g'}</label><input id="fS" type="number" inputmode="decimal" min="0" step="0.25" value="${+((+fAdd.g||0)/unitOf(f)).toFixed(2)}"></div>
+  <div><label for="fG">Or amount in grams</label><input id="fG" type="number" inputmode="decimal" min="0" step="1" value="${esc(fAdd.g)}"></div></div>
+  <div class="chips">${[0.5,1,1.5,2,3].map(n=>`<button class="chip ${Math.abs((+fAdd.g||0)/unitOf(f)-n)<1e-6?'on':''}" data-fsv="${n}">${n===0.5?'½':n===1.5?'1½':n}</button>`).join('')}</div>
   <div class="bento" style="margin-top:12px"><div class="tile c lime" style="min-height:90px"><span class="k">Calories</span><span class="v" id="pK">${Math.round(v.kcal)}</span></div><div class="tile c pink" style="min-height:90px"><span class="k">Protein</span><span class="v"><span id="pP">${v.p}</span><small> g</small></span></div></div>
   <p class="sm mut" id="pCF">Carbs ${v.c} g · Fat ${v.f} g</p>
   ${fAdd.edit?`<div class="chips">${MEALS.map(([m,n])=>`<button class="chip ${fAdd.meal===m?'on':''}" data-fmeal="${m}">${n}</button>`).join('')}</div>`:''}
@@ -602,7 +605,8 @@ $('nProg').onclick=()=>{view='prog';armed=null;render();scrollTo(0,0)};
 $('nHist').onclick=()=>{view='hist';armed=null;render();scrollTo(0,0)};
 
 app.addEventListener('input',ev=>{const x=ev.target;
- if(x.id==='fG'&&fAdd.pick){fAdd.g=x.value;const v=calc(fAdd.pick,+x.value||0);$('pK').textContent=Math.round(v.kcal);$('pP').textContent=v.p;$('pCF').textContent=`Carbs ${v.c} g · Fat ${v.f} g`;document.querySelectorAll('[data-fg]').forEach(c=>c.classList.toggle('on',+c.dataset.fg===+x.value));return}if(x.dataset.f&&S.active){S.active.ex[x.dataset.e].sets[x.dataset.s][x.dataset.f]=x.value;save()}});
+ if(x.id==='fG'&&fAdd.pick){fAdd.g=x.value;const v=calc(fAdd.pick,+x.value||0);$('pK').textContent=Math.round(v.kcal);$('pP').textContent=v.p;$('pCF').textContent=`Carbs ${v.c} g · Fat ${v.f} g`;const sv=$('fS');if(sv)sv.value=+((+x.value||0)/unitOf(fAdd.pick)).toFixed(2);syncSv();return}
+ if(x.id==='fS'&&fAdd.pick){const g=+(Math.max(0,+x.value||0)*unitOf(fAdd.pick)).toFixed(1);fAdd.g=g;$('fG').value=g;const v=calc(fAdd.pick,g);$('pK').textContent=Math.round(v.kcal);$('pP').textContent=v.p;$('pCF').textContent=`Carbs ${v.c} g · Fat ${v.f} g`;syncSv();return}if(x.dataset.f&&S.active){S.active.ex[x.dataset.e].sets[x.dataset.s][x.dataset.f]=x.value;save()}});
 app.addEventListener('change',ev=>{const x=ev.target;
  if(x.dataset.rn!=null&&rdraft){rdraft[x.dataset.rn].n=x.value.trim()||rdraft[x.dataset.rn].n;return}
  if(x.dataset.lv!=null){const e=S.active.ex[x.dataset.lv];e.lvl=+x.value;S.levels[e.id]=+x.value;save()}
@@ -631,7 +635,7 @@ app.addEventListener('click',ev=>{
  if(b.dataset.fadd){openAdd(b.dataset.fadd);return}
  if(b.dataset.ftab){fAdd.tab=b.dataset.ftab;render();return}
  if(b.dataset.fpick!=null){pickFood(lastList[+b.dataset.fpick]);return}
- if(b.dataset.fg){fAdd.g=+b.dataset.fg;render();return}
+ if(b.dataset.fsv){fAdd.g=+(+b.dataset.fsv*unitOf(fAdd.pick)).toFixed(1);render();return}
  if(b.dataset.fmeal){fAdd.meal=b.dataset.fmeal;render();return}
  if(b.dataset.fedit){const e=fdOf(sel).find(x=>x.id===b.dataset.fedit);if(!e)return;fAdd={...fAdd,meal:e.meal,edit:e.id,res:null,err:''};armed=null;view='add';if(e.q){fAdd.mode='quick';render();scrollTo(0,0)}else pickFood(e.src,e.g);return}
  if(b.dataset.fcopy){const m=b.dataset.fcopy,L=S.food[sel]=S.food[sel]||[];fdOf(shift(sel,-1)).filter(e=>e.meal===m).forEach(e=>L.push({...e,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)}));save();render();toast('Copied from yesterday');return}
