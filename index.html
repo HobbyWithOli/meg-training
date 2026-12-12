@@ -54,7 +54,7 @@ input:focus,select:focus{border-color:var(--sky);outline:0}
 .mini{display:flex;gap:4px;align-items:end;height:56px}.mini i{flex:1;background:var(--blk);border-radius:99px;min-height:5px;opacity:.22}.mini i.hit{opacity:.9}
 .days{display:flex;gap:4px;font-size:11px;font-weight:600;opacity:.6}.days span{flex:1;text-align:center}
 .next{background:var(--sky);color:var(--blk);display:grid;gap:12px}
-.next h2{font-size:38px}.next .mut{color:rgba(18,19,16,.68)}
+.next h2{font-size:clamp(44px,13vw,60px)}.next .mut{color:rgba(18,19,16,.68)}
 .next .ghost{color:var(--blk);border-color:rgba(18,19,16,.3)}
 .next .pri{background:var(--blk);color:#fff}.next .sec{background:#fff}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
@@ -132,6 +132,26 @@ button:active,.tile:active{opacity:.75}
 .steps{display:flex;gap:4px;margin:14px 0 4px}
 .seg2{flex:1;min-height:28px;padding:0;background:none;position:relative}.seg2::after{content:'';position:absolute;left:0;right:0;top:10px;height:8px;border-radius:99px;background:var(--ln);transition:background-color .3s}.seg2.d::after{background:var(--lime)}.seg2.cur::after{background:var(--b)}
 </style>
+<style>
+body.focus header,body.focus nav.tab{display:none}
+.gmc{transition:opacity .35s ease}.gmc.fin{animation:fade .7s ease both}.gmc.fout{opacity:0}
+.gmh{min-height:72vh;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:24px 4px}
+.gmh h1{font-size:clamp(40px,12vw,56px)}.gmh p{margin:0;font-size:18px}
+.big2{min-height:56px;font-size:18px}
+.gmc.card{margin-top:8px}.gmc h2{font-size:30px}
+.gmr{min-height:46vh;display:flex;flex-direction:column;justify-content:space-between;gap:20px}.gmr h2{font-size:clamp(34px,10vw,46px)}
+.wbig{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:18px 0 6px}.wbig input{font:600 52px 'Inter Tight',sans-serif;text-align:center;max-width:220px;min-height:84px}.wbig span{font-size:22px;color:var(--mut)}
+.leave{opacity:0;transition:opacity .7s ease}
+.slow>*,.slow .tile{animation-duration:1.3s!important}
+.slow>:nth-child(2){animation-delay:.15s}.slow>:nth-child(3){animation-delay:.3s}.slow>:nth-child(n+4){animation-delay:.45s}
+.slow .tile:nth-child(n){animation-delay:calc(.25s + .08s * var(--n,1))}
+.rit{background:var(--bl);border-radius:18px;padding:10px;margin:8px 0}.rit input{background:var(--card)}
+.rn{font:600 15px 'Inter Tight';width:22px;text-align:center;flex:none}
+.ib{padding:0;width:40px;flex:none}.ib:disabled{opacity:.3}
+.dw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}.dw button{min-height:36px;padding:0;background:var(--card);color:var(--mut);font-size:13px}.dw button.on{background:var(--lime);color:var(--blk)}
+.hero{background:var(--sky);color:var(--blk);display:grid;gap:12px;padding:22px;margin-top:16px}
+.k2{font-weight:600;font-size:15px}
+</style>
 <nav class="tab" aria-label="Sections">
   <button id="nHome" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
   <button id="nProg"><svg viewBox="0 0 24 24"><path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8L12 22l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/><path d="M3 12h4l2-3 3 6 2-3h7"/></svg>Progress</button>
@@ -172,7 +192,7 @@ const OLD=[{id:'pulldown',n:'Band lat pulldown',s:3,r:[10,15],rest:75,t:''},{id:
 const MEAS=[['bust','Bust'],['waist','Waist'],['belly','Belly (navel)'],['hips','Hips'],['arm','Upper arm'],['thigh','Thigh']];
 const ORDER=['push','pull','legs'],KEY='megfit.v1';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-S=Object.assign({sessions:[],steps:{},levels:{},active:null,days:{},meas:{},goals:{},pil:{}},S||{});
+S=Object.assign({sessions:[],steps:{},levels:{},active:null,days:{},meas:{},goals:{},pil:{},routine:null,rlog:{}},S||{});
 S.goals=Object.assign({steps:15000,kcal:1750,p:130,w:67},S.goals);
 const G=S.goals;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -249,6 +269,10 @@ function home(){
  const rec=[...S.sessions].reverse().filter(s=>filt==='all'||s.type===filt).slice(0,4);
  const icc={push:'lime',pull:'mint',legs:'pink'};
  app.innerHTML=`
+ ${S.active?`<div class="card next hero"><span class="k2">Workout in progress</span><h2>${D[S.active.type].name}</h2><div class="row"><button class="pri" style="flex:2" data-go="resume">Carry on</button>${cancel}</div></div>`:
+ `<div class="card next hero"><span class="k2">${S.sessions.some(x=>x.date===t)?'Done today ✓ · fancy another?':done.length>=3?'All three done · bonus session?':'Workout now'}</span><h2>${D[nt].name}</h2><span class="mut sm" style="margin-top:-6px">${D[nt].sub} · about 45 min with warm-up</span>
+ <div class="row"><button class="pri" style="flex:2" data-start="${nt}">Start ${D[nt].name}</button><button class="sec" style="flex:1" data-start="${nt}" data-quick="1">Quick 20</button></div>
+ <div class="row sm" style="flex-wrap:wrap"><span class="mut">Or:</span>${ORDER.filter(k=>k!==nt).map(k=>`<button class="ghost" style="min-height:40px" data-start="${k}">${done.includes(k)?'✓ ':''}${D[k].name}</button>`).join('')}</div></div>`}
  <section class="bento">
   <button class="tile c lime span2" data-focus="fSteps"><span class="k">Steps <span>›</span></span><span class="orb" style="--sc:${(.55+.75*pct).toFixed(2)}"></span><span><span class="v">${fmtK(st)}</span><br><span class="s">of ${fmtK(G.steps)} ${sel===t?'today':nice(sel)}</span></span></button>
   <button class="tile" data-focus="fW"><span class="k">Weight <span>›</span></span><span><span class="v">${d.w??'–'}<small> kg</small></span><br><span class="s">${w7?'7-day avg '+w7.toFixed(1):'Weigh in each morning'}</span></span></button>
@@ -261,10 +285,7 @@ function home(){
 
  ${showCk?`<div class="card sat row sb"><div><h3>${dw===6?'Weekly check-in':co?"Missed last week's check-in?":"Missed Saturday's check-in?"}</h3><span class="mut sm">${ckDone(co)?'Done for this week. Nice.':(co?'Pilates last week':'Pilates this week')+', then measurements.'}</span></div><button data-go="meas">${ckDone(co)?'Edit':'Start'}</button></div>`:''}
 
- ${S.active?`<div class="card next"><span class="mut">Workout in progress</span><h2>${D[S.active.type].name}</h2><div class="row"><button class="pri" style="flex:2" data-go="resume">Carry on</button>${cancel}</div></div>`:
- `<div class="card next"><span class="mut">${done.length>=3?'All three done. Bonus session?':'Next workout'}</span><h2>${D[nt].name}</h2><span class="mut sm" style="margin-top:-6px">${D[nt].sub} · about 45 min with warm-up</span>
- <div class="row"><button class="pri" style="flex:2" data-start="${nt}">Start ${D[nt].name}</button><button class="sec" style="flex:1" data-start="${nt}" data-quick="1">Quick 20</button></div>
- <div class="row sm" style="flex-wrap:wrap"><span class="mut">Or:</span>${ORDER.filter(k=>k!==nt).map(k=>`<button class="ghost" style="min-height:40px" data-start="${k}">${done.includes(k)?'✓ ':''}${D[k].name}</button>`).join('')}</div></div>`}
+
 
  <div class="card"><div class="row sb"><button class="ghost" data-go="prev" aria-label="Previous day" style="padding:0 16px">‹</button><h3>${sel===t?'Log today':nice(sel)}</h3><button class="ghost" data-go="nextd" aria-label="Next day" style="padding:0 16px" ${sel>=t?'disabled style="opacity:.3"':''}>›</button></div>
  <div class="grid2">
@@ -278,6 +299,7 @@ function home(){
  <div class="chips">${[['all','All'],...ORDER.map(k=>[k,D[k].name])].map(([k,n])=>`<button class="chip ${filt===k?'on':''}" data-filt="${k}">${n}</button>`).join('')}</div>
  ${rec.length?rec.map(s=>`<div class="ra"><span class="ic ${icc[s.type]}">${D[s.type].name[0]}</span><div><b>${D[s.type].name}${s.quick?' · quick':''}</b><div class="sm mut">${nice(s.date)}</div></div><span class="sm mut">${s.ex.reduce((a,e)=>a+e.sets.length,0)} sets${s.mins?' · '+s.mins+' min':''}</span></div>`).join(''):'<p class="mut sm">Nothing here yet. Start a workout above.</p>'}</div>
 
+ <div class="card row sb"><div><h3>Morning routine</h3><span class="sm mut">${S.routine?S.routine.length+' steps':'Not set up yet'}</span></div><button class="sec" data-go="routine">${S.routine?'Edit':'Set up'}</button></div>
  <details class="card notes"><summary>How the week works</summary><ul class="sm">
  <li>Three workouts and two pilates classes, any days. A good fit: Push Mon, Pull Wed, Legs Fri or Sat. Keep Legs away from the day before ballet. Pilates gets counted at the Saturday check-in, along with measurements. It opens by itself when you visit on a Saturday.</li>
  <li>Every workout starts with a five-minute warm-up of stretches and mobility moves.</li>
@@ -326,15 +348,59 @@ function work(){
  <div class="row" style="margin-top:4px">${stp>0?`<button class="ghost" style="flex:1" data-step="${stp-1}">‹ Back</button>`:''}${stp<=n?`<button class="${stp===0?'pri':'sec'}" style="flex:2" data-step="${stp+1}">${stp===0?'Start exercises':stp===n?'Review and finish':exDone(A.ex[stp-1])?'Next exercise ›':'Skip ›'}</button>`:''}</div>`;
 }
 
-function meas(){
- const co=ckOff(),wk=range(co),sun=wk[5],keys=Object.keys(S.meas).sort(),prev=[...keys].reverse().find(k=>k<wk[0]),cur=S.meas[sun]||{},pv=prev?S.meas[prev]:{},pc=S.pil[wk[0]];
- app.innerHTML=`<div class="whead"><div><h2>Weekly check-in</h2><span class="mut sm">Week of ${short(wk[0])} to ${short(wk[6])}</span></div><button class="ghost" data-go="home">Back</button></div>
- <form id="mF"><div class="card"><h3>Pilates</h3><p class="sm mut" style="margin:4px 0 10px">How many pilates classes did you do this week? Target: 2.</p>
+function ckForm(){
+ const co=ckOff(),wk=range(co),sat=wk[5],keys=Object.keys(S.meas).sort(),prev=[...keys].reverse().find(k=>k<wk[0]),cur=S.meas[sat]||{},pv=prev?S.meas[prev]:{},pc=S.pil[wk[0]];
+ return `<form id="mF"><div class="card"><h3>Pilates</h3><p class="sm mut" style="margin:4px 0 10px">How many pilates classes did you do this week (${short(wk[0])} to ${short(wk[6])})? Target: 2.</p>
  <div class="seg">${[0,1,2,3].map(n=>`<label><input type="radio" name="pil" value="${n}" ${pc!=null&&+pc===n?'checked':''}><span>${n===3?'3+':n}</span></label>`).join('')}</div></div>
  <div class="card"><h3>Measurements</h3><p class="sm mut" style="margin:4px 0 0">In cm, first thing in the morning. Tape snug but not tight, standing relaxed, not breathing in.${prev?` Grey numbers are from ${short(prev)}.`:''}</p>
  <div class="grid2">${MEAS.map(([k,n])=>`<div><label for="m_${k}">${n}</label><input id="m_${k}" name="${k}" type="number" inputmode="decimal" step="0.1" min="0" placeholder="${esc(pv[k]??'')}" value="${esc(cur[k]??'')}"></div>`).join('')}</div></div>
- <button class="pri" style="width:100%;font-size:18px">Save check-in</button></form>`;
+ <button class="pri" style="width:100%;font-size:18px">Save check-in</button></form>`}
+function meas(){
+ app.innerHTML=`<div class="whead"><div><h2>Weekly check-in</h2><span class="mut sm">Pilates, then measurements</span></div><button class="ghost" data-go="home">Back</button></div>${ckForm()}`;
 }
+
+/* morning routine editor */
+const SUGG=['Glass of water','Make the bed','Vitamins','Skincare','Stretch for 5 minutes','Morning walk','Protein breakfast','Plan the day'];
+let rdraft=null;
+function routineEd(){
+ if(!rdraft)rdraft=JSON.parse(JSON.stringify(S.routine||[]));
+ const have=rdraft.map(r=>r.n.toLowerCase());
+ return `<form id="rAdd" class="row"><input id="rNew" placeholder="Add a step" aria-label="New routine step" maxlength="60"><button class="sec">Add</button></form>
+ <div class="chips">${SUGG.filter(x=>!have.includes(x.toLowerCase())).map(x=>`<button class="chip" data-sugg="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div>
+ ${rdraft.length?rdraft.map((r,i)=>`<div class="rit"><div class="row"><span class="rn">${i+1}</span><input data-rn="${i}" value="${esc(r.n)}" aria-label="Step name"><button class="ghost ib" data-rmv="${i}.-1" aria-label="Move up" ${i?'':'disabled'}>↑</button><button class="ghost ib" data-rmv="${i}.1" aria-label="Move down" ${i<rdraft.length-1?'':'disabled'}>↓</button><button class="ghost ib" data-rdel="${i}" aria-label="Remove">✕</button></div>
+ <div class="dw">${[1,2,3,4,5,6,0].map(d=>`<button class="${r.days.includes(d)?'on':''}" data-rday="${i}.${d}" aria-pressed="${r.days.includes(d)}" aria-label="${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d]}">${'SMTWTFS'[d]}</button>`).join('')}</div></div>`).join(''):'<p class="mut sm">No steps yet. Add your own or tap a suggestion.</p>'}
+ <p class="sm mut">Steps show in this order each morning. Tap the letters to pick which days each step happens.</p>
+ <button class="pri" style="width:100%;font-size:18px" data-go="rsave">Save routine</button>`}
+function routine(){app.innerHTML=`<div class="whead"><div><h2>Morning routine</h2><span class="mut sm">Shown one card at a time each morning</span></div><button class="ghost" data-go="home">Back</button></div><div class="card">${routineEd()}</div>`}
+
+/* good morning flow */
+let gmSteps=[],gmI=0,slowIn=false,lastGm=-1;
+function gmBuild(){const dw=new Date().getDay(),st=['hello','weight'];if(ckDue())st.push('check');if(!S.routine)st.push('setup');else S.routine.filter(r=>r.days.includes(dw)).forEach(r=>st.push('r:'+r.id));st.push('done');return st}
+function gmStart(){lastGm=-1;const r=S.gmAt&&S.gmAt.d===today()&&S.gmAt.st;gmSteps=r?S.gmAt.st:gmBuild();gmI=r?Math.min(S.gmAt.i,gmSteps.length-1):0;S.ckAuto=today();sel=today();view='gm';save();render()}
+function gmGo(i){if(busy)return;const c=document.querySelector('.gmc');busy=true;const fin=()=>{busy=false;gmI=Math.max(0,Math.min(gmSteps.length-1,i));S.gmAt={d:today(),i:gmI,st:gmSteps};save();render();scrollTo(0,0)};
+ if(c&&!matchMedia('(prefers-reduced-motion:reduce)').matches){c.classList.add('fout');setTimeout(fin,350)}else fin()}
+function gmFinish(){if(view!=='gm')return;S.gm=today();delete S.gmAt;save();const go=()=>{app.classList.remove('leave');view='home';slowIn=true;render();scrollTo(0,0)};
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)go();else{app.classList.add('leave');setTimeout(go,700)}}
+function gm(){
+ const fr=gmI!==lastGm?' fin':'';lastGm=gmI;
+ const k=gmSteps[gmI],t=today(),dw=new Date().getDay(),rItems=gmSteps.filter(x=>x.startsWith('r:')),y=day(shift(t,-1)).w;
+ const dots=`<div class="steps">${gmSteps.slice(1).map((x,i)=>`<span class="seg2 ${i+1<gmI?'d':''} ${i+1===gmI?'cur':''}"></span>`).join('')}</div>`;
+ const skip=`<button class="ghost" style="flex:1" data-gm="next">Skip</button>`;
+ let h='';
+ if(k==='hello'){const parts=['your weight'];if(gmSteps.includes('check'))parts.push('your Saturday check-in');if(rItems.length||gmSteps.includes('setup'))parts.push('your morning routine');
+  h=`<div class="gmc gmh${fr}"><div class="av" style="width:64px;height:64px;font-size:26px">M</div><h1>Good morning, Meg</h1><p class="mut">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</p>
+  <p>Let's get today set up: ${parts.join(', ').replace(/, ([^,]*)$/,' and $1')}.</p><button class="pri big2" data-gm="next">Let's go</button></div>`}
+ else if(k==='weight'){h=`<div class="gmc card${fr}"><span class="sm mut">Step 1</span><h2>Morning weigh-in</h2><p class="sm mut">After the loo, before breakfast.</p>
+  <div class="wbig"><input id="gmW" type="number" inputmode="decimal" step="0.1" min="0" placeholder="${esc(y??'0.0')}" value="${esc(day(t).w??'')}" aria-label="Weight in kg"><span>kg</span></div>
+  ${y?`<p class="sm mut" style="text-align:center">Yesterday: ${y} kg</p>`:''}<div class="row"><button class="pri" style="flex:2" data-gm="wsave">Save</button>${skip}</div></div>`}
+ else if(k==='check'){h=`<div class="gmc${fr}"><h2 style="margin:8px 0">It's check-in day</h2>${ckForm()}<div class="row" style="margin-top:10px">${skip}</div></div>`}
+ else if(k==='setup'){h=`<div class="gmc card${fr}"><h2>Build your morning routine</h2><p class="sm mut">Add the things you do each morning, in order. You'll tick them off one card at a time. You can change this whenever you like.</p>${routineEd()}<div class="row" style="margin-top:10px">${skip}</div></div>`}
+ else if(k.startsWith('r:')){const r=S.routine.find(x=>'r:'+x.id===k),n=rItems.indexOf(k)+1;
+  h=`<div class="gmc card gmr${fr}"><span class="sm mut">Morning routine · ${n} of ${rItems.length}</span><h2>${esc(r?r.n:'')}</h2><div class="row"><button class="sec big2" style="flex:2" data-gm="rdone" data-id="${r?r.id:''}">Done</button>${skip}</div></div>`}
+ else{const lg=S.rlog[t]||[];h=`<div class="gmc gmh${fr}"><h1>You're all set</h1><p class="mut">${day(t).w?`Weight ${day(t).w} kg · `:''}${rItems.length?`Routine ${lg.length}/${rItems.length}`:'Have a good one'}</p><button class="pri big2" data-gm="finish">Go to today</button></div>`;setTimeout(()=>{if(view==='gm'&&gmSteps[gmI]==='done')gmFinish()},2200)}
+ app.innerHTML=(gmI>0&&k!=='done'?dots:'')+h+(gmI>0&&k!=='done'?`<div class="row" style="justify-content:center;margin-top:8px"><button class="lnk" data-gm="back">Back</button><span class="mut">·</span><button class="lnk" data-gm="finish">Skip to today</button></div>`:'');
+}
+
 
 function prog(){
  const ks=lastN(60),w=ks.map(k=>+day(k).w||null);
@@ -388,11 +454,12 @@ function hist(){
 }
 
 let lastView=null;
-function render(){header();if(view!=='work')lastStep=-1;
- if(view==='work'&&S.active)work();else if(view==='hist')hist();else if(view==='prog')prog();else if(view==='meas')meas();else{view='home';home()}
- if(view!==lastView){app.classList.remove('enter');if(view!=='work'){void app.offsetWidth;app.classList.add('enter')}lastView=view}}
-function autoCk(){if(!S.active&&ckDue()&&S.ckAuto!==today()&&view==='home'){S.ckAuto=today();save();view='meas';render();scrollTo(0,0)}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoCk()});
+function render(){header();if(view!=='work')lastStep=-1;document.body.classList.toggle('focus',view==='gm');if(view!=='routine'&&view!=='gm')rdraft=null;
+ if(view==='gm')gm();else if(view==='routine')routine();else if(view==='work'&&S.active)work();else if(view==='hist')hist();else if(view==='prog')prog();else if(view==='meas')meas();else{view='home';home()}
+ if(view!==lastView){app.classList.remove('enter','slow');if(view!=='work'&&view!=='gm'){void app.offsetWidth;app.classList.add('enter');if(slowIn)app.classList.add('slow')}lastView=view}slowIn=false}
+const gmDue=()=>!S.active&&S.gm!==today()&&view!=='work'&&view!=='gm';
+function autoCk(){if(gmDue()){gmStart();return}if(!S.active&&ckDue()&&S.ckAuto!==today()&&view==='home'){S.ckAuto=today();save();view='meas';render();scrollTo(0,0)}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view!=='gm')autoCk()});
 
 let tId=null,tEnd=0;
 function rest(sec){tEnd=Date.now()+sec*1000;$('rest').style.display='block';clearInterval(tId);tick();tId=setInterval(tick,250)}
@@ -406,13 +473,15 @@ $('nHist').onclick=()=>{view='hist';armed=null;render();scrollTo(0,0)};
 
 app.addEventListener('input',ev=>{const x=ev.target;if(x.dataset.f&&S.active){S.active.ex[x.dataset.e].sets[x.dataset.s][x.dataset.f]=x.value;save()}});
 app.addEventListener('change',ev=>{const x=ev.target;
+ if(x.dataset.rn!=null&&rdraft){rdraft[x.dataset.rn].n=x.value.trim()||rdraft[x.dataset.rn].n;return}
  if(x.dataset.lv!=null){const e=S.active.ex[x.dataset.lv];e.lvl=+x.value;S.levels[e.id]=+x.value;save()}
  if(x.dataset.d){const k=x.dataset.d,v=x.value===''?null:Math.max(0,+x.value);
   if(k==='steps'){if(v==null)delete S.steps[sel];else S.steps[sel]=Math.round(v)}
   else{const d=S.days[sel]=S.days[sel]||{};if(v==null)delete d[k];else d[k]=v}
   save();header();toast(k==='steps'&&v>=G.steps?'Step goal hit':k==='p'&&v>=G.p?'Protein target hit':'Saved')}});
 app.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target;
- if(f.id==='mF'){const wk=range(ckOff()),pv=f.querySelector('input[name=pil]:checked');if(!pv){toast('Pick how many pilates classes first');return}S.pil[wk[0]]=+pv.value;const o={};for(const[k]of MEAS){const v=f.elements[k].value;if(v!=='')o[k]=+v}if(Object.keys(o).length)S.meas[wk[5]]=o;else delete S.meas[wk[5]];save();view='prog';render();scrollTo(0,0);toast(`Check-in saved: ${S.pil[wk[0]]} pilates this week`)}
+ if(f.id==='rAdd'){const v=$('rNew').value.trim();if(v){rdraft.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:v,days:[0,1,2,3,4,5,6]});render();$('rNew').focus()}return}
+ if(f.id==='mF'){const wk=range(ckOff()),pv=f.querySelector('input[name=pil]:checked');if(!pv){toast('Pick how many pilates classes first');return}S.pil[wk[0]]=+pv.value;const o={};for(const[k]of MEAS){const v=f.elements[k].value;if(v!=='')o[k]=+v}if(Object.keys(o).length)S.meas[wk[5]]=o;else delete S.meas[wk[5]];save();if(view==='gm'){gmGo(gmI+1);toast('Check-in saved');return}view='prog';render();scrollTo(0,0);toast(`Check-in saved: ${S.pil[wk[0]]} pilates this week`)}
  if(f.id==='gF'){for(const k of['steps','kcal','p','w']){const v=+f.elements[k].value;if(v>0)G[k]=v}save();render();toast('Targets saved')}});
 app.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b||b.form)return;const g=b.dataset.go;
@@ -421,6 +490,20 @@ app.addEventListener('click',ev=>{
  if(b.dataset.focus){const i=$(b.dataset.focus);i.scrollIntoView({block:'center',behavior:'smooth'});i.focus({preventScroll:true});return}
  if(g==='hist'){$('nHist').click();return}
  if(b.dataset.step!=null){go(+b.dataset.step);return}
+ if(b.dataset.sugg){rdraft.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:b.dataset.sugg,days:[0,1,2,3,4,5,6]});render();return}
+ if(b.dataset.rmv){const[i,dd]=b.dataset.rmv.split('.').map(Number),j=i+dd;if(j>=0&&j<rdraft.length){[rdraft[i],rdraft[j]]=[rdraft[j],rdraft[i]];render()}return}
+ if(b.dataset.rdel){rdraft.splice(+b.dataset.rdel,1);render();return}
+ if(b.dataset.rday){const[i,dd]=b.dataset.rday.split('.').map(Number),r=rdraft[i];r.days=r.days.includes(dd)?r.days.filter(x=>x!==dd):[...r.days,dd];render();return}
+ if(g==='rsave'){document.querySelectorAll('[data-rn]').forEach(x=>{const r=rdraft[x.dataset.rn];if(x.value.trim())r.n=x.value.trim()});S.routine=rdraft;rdraft=null;save();if(view==='gm'){gmSteps=gmSteps.slice(0,gmI).concat(gmBuild().filter(x=>!['hello','weight','check'].includes(x)));busy=false;gmI=Math.min(gmI,gmSteps.length-1);S.gmAt={d:today(),i:gmI,st:gmSteps};save();render();scrollTo(0,0)}else{view='home';render();scrollTo(0,0)}toast('Routine saved');return}
+ if(g==='routine'){view='routine';render();scrollTo(0,0);return}
+ const gg=b.dataset.gm;
+ if(gg){const t=today();
+  if(gg==='next')gmGo(gmI+1);
+  if(gg==='back')gmGo(gmI-1);
+  if(gg==='finish')gmFinish();
+  if(gg==='wsave'){const v=$('gmW').value;if(v===''){toast('Pop your weight in, or tap Skip');return}const d=S.days[t]=S.days[t]||{};d.w=Math.max(0,+v);save();toast('Weight saved');gmGo(gmI+1)}
+  if(gg==='rdone'){const l=S.rlog[t]=S.rlog[t]||[];if(!l.includes(b.dataset.id))l.push(b.dataset.id);save();gmGo(gmI+1)}
+  return}
  if(b.dataset.warm){const A=S.active,i=+b.dataset.warm;A.warm=(A.warm||[]).includes(i)?A.warm.filter(x=>x!==i):[...(A.warm||[]),i];save();render();if(A.warm.length>=D[A.type].warm.length&&A.step===0)setTimeout(()=>go(1),550);return}
  if(b.dataset.tick){const[ei,si]=b.dataset.tick.split('.').map(Number),e=S.active.ex[ei],s=e.sets[si],d=exDef(e.id);
   s.done=!s.done;if(s.done&&!s.reps){const l=lastFor(e.id);s.reps=String(l?.sets[si]?.reps??d.r[0])}
@@ -439,7 +522,7 @@ app.addEventListener('click',ev=>{
  if(g==='copy'){const t=JSON.stringify({sessions:S.sessions,steps:S.steps,levels:S.levels,days:S.days,meas:S.meas,goals:S.goals,pil:S.pil});$('bk').value=t;try{navigator.clipboard.writeText(t).then(()=>toast('Backup copied'),()=>toast('Select the box and copy it'))}catch(e){toast('Select the box and copy it')}}
  if(g==='load'){try{const o=JSON.parse($('bk').value);if(!Array.isArray(o.sessions))throw 0;Object.assign(S,{sessions:o.sessions,steps:o.steps||{},levels:o.levels||{},days:o.days||{},meas:o.meas||{},pil:o.pil||{}});Object.assign(G,o.goals||{});save();render();toast('Backup restored')}catch(e){toast('That backup text did not work')}}
 });
-render();autoCk();
+if(gmDue())gmStart();else{render();autoCk()}
 }
 </script>
 </body>
