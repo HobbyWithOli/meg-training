@@ -1,10 +1,12 @@
 // OGH Home Screen widget for the Scriptable app.
-// Long-press the widget > Edit Widget > Parameter, and type one of:
-//   steps, calories, protein, fibre, workouts
+// Each OGH widget script draws one widget (see KIND below). You can still override it
+// with the widget's Parameter: steps, calories, protein, fibre, workouts
 // Tip: stack the calories, protein and fibre widgets on top of each other
 // (drag one onto another) to swipe between them.
 const BASE = '__BASE__';
 const ID = '__ID__';
+const KIND = '__KIND__'; // which widget this script draws
+const TAP = `scriptable:///run/${encodeURIComponent(Script.name())}?tap=1`;
 const APP = 'webapp://hobbywitholi.github.io/meg-training/'; // opens the Home Screen app, not Safari
 
 // The app's colours
@@ -49,9 +51,9 @@ function metricWidget(d, kind, fam) {
   const isToday = d && d.d === d.today;
   const M = {
     steps: { bg: C.lime, label: 'Steps', val: n(d.liveSteps != null ? d.liveSteps : (isToday ? d.steps : 0)), unit: '', goal: d.stepsGoal || 15000, sub: g => `of ${n(g)}`, url: APP },
-    calories: { bg: C.white, label: 'Calories', val: n(isToday ? d.kcal : 0), unit: ' kcal', goal: d.kcalGoal || 1750, sub: (g, v) => v > g ? `${n(v - g)} over ${n(g)}` : `${n(g - v)} left of ${n(g)}`, url: null, intent: 'food', fill: C.sky },
-    protein: { bg: C.pink, label: 'Protein', val: n(isToday ? d.p : 0), unit: ' g', goal: d.pGoal || 130, sub: (g, v) => v >= g ? 'Target hit ✓' : `${n(g - v)} g to go of ${n(g)}`, url: null, intent: 'food' },
-    fibre: { bg: C.mint, label: 'Fibre', val: n(isToday ? d.fib : 0), unit: ' g', goal: d.fibGoal || 30, sub: (g, v) => v >= g ? 'Target hit ✓' : `${n(g - v)} g to go of ${n(g)}`, url: null, intent: 'food' },
+    calories: { bg: C.white, label: 'Calories', val: n(isToday ? d.kcal : 0), unit: ' kcal', goal: d.kcalGoal || 1750, sub: (g, v) => v > g ? `${n(v - g)} over ${n(g)}` : `${n(g - v)} left of ${n(g)}`, url: TAP, fill: C.sky },
+    protein: { bg: C.pink, label: 'Protein', val: n(isToday ? d.p : 0), unit: ' g', goal: d.pGoal || 130, sub: (g, v) => v >= g ? 'Target hit ✓' : `${n(g - v)} g to go of ${n(g)}`, url: TAP },
+    fibre: { bg: C.mint, label: 'Fibre', val: n(isToday ? d.fib : 0), unit: ' g', goal: d.fibGoal || 30, sub: (g, v) => v >= g ? 'Target hit ✓' : `${n(g - v)} g to go of ${n(g)}`, url: TAP },
   }[kind];
   const raw = Number(String(M.val).replace(/,/g, '')) || 0;
   const w = new ListWidget(); w.backgroundColor = M.bg; if (M.url) w.url = M.url; w.setPadding(14, 14, 14, 14);
@@ -69,7 +71,7 @@ function metricWidget(d, kind, fam) {
 function workoutWidget(d, fam) {
   const isToday = d && d.d === d.today, done = isToday && d.wkToday, wk = d.wkWeek || 0, next = d.next || 'Push', key = (d.nextKey || next).toLowerCase();
   const w = new ListWidget(); w.backgroundColor = C.sky; w.setPadding(14, 14, 14, 14);
-  if (done) w.url = APP; // otherwise tapping runs this script, which asks OGH to start the workout
+  w.url = done ? APP : TAP; // TAP asks OGH to start the workout, then opens it
   header(w, done ? 'Done today ✓' : 'Workout now', fam === 'small' ? '' : `${wk} of 3 this week`);
   w.addSpacer();
   text(w, done ? 'Nice work' : next, fam === 'small' ? F.mid : F.big);
@@ -83,21 +85,21 @@ function workoutWidget(d, fam) {
 
 async function build() {
   const fam = config.widgetFamily || 'small';
-  const kind = String(args.widgetParameter || 'steps').toLowerCase().trim().replace('fiber', 'fibre').replace('workout', 'workouts').replace('workoutss', 'workouts');
+  const kind = String(args.widgetParameter || KIND || 'steps').toLowerCase().trim().replace('fiber', 'fibre').replace('workout', 'workouts').replace('workoutss', 'workouts');
   const d = await data();
   if (!d || (!d.d && d.liveSteps == null)) {
     const w = new ListWidget(); w.backgroundColor = C.lime; w.url = APP;
     text(w, 'OGH', F.label); w.addSpacer(); text(w, 'Open OGH once to sync', F.sub); return w;
   }
   w0 = kind === 'workouts' ? workoutWidget(d, fam) : metricWidget(d, ['steps', 'calories', 'protein', 'fibre'].includes(kind) ? kind : 'steps', fam);
-  w0.refreshAfterDate = new Date(Date.now() + 10 * 60 * 1000);
+  w0.refreshAfterDate = new Date(Date.now() + 5 * 60 * 1000);
   return w0;
 }
 
 let w0;
-if (config.runsInApp && !config.runsInWidget && args.widgetParameter != null) {
+if (!config.runsInWidget && args.queryParameters && args.queryParameters.tap) {
   // Tapped a widget: tell OGH what to open, then jump into the app.
-  const kind = String(args.widgetParameter || '').toLowerCase().trim();
+  const kind = String(args.widgetParameter || KIND || '').toLowerCase().trim();
   let a = 'home';
   if (/calor|protein|fib/.test(kind)) a = 'food';
   if (/workout/.test(kind)) { const d = await data(); if (d && !(d.d === d.today && d.wkToday)) a = 'start-' + String(d.nextKey || 'push').toLowerCase(); }

@@ -326,7 +326,7 @@ function home(){
  <div class="row sm" style="flex-wrap:wrap"><span class="mut">Or:</span>${ORDER.filter(k=>k!==nt).map(k=>`<button class="ghost" style="min-height:40px" data-start="${k}">${done.includes(k)?'✓ ':''}${D[k].name}</button>`).join('')}</div></div>`}<div class="sl next"><span class="k2">Pilates this week</span><h2>${ckDone(0)?pilW(0)+' of 2':'Saturday'}</h2><span class="mut sm" style="margin-top:-6px">${ckDone(0)?(pilW(0)>=2?'Target hit ✓':'Target is 2 classes a week'):'Counted at your Saturday check-in'}</span>
  <div class="row"><button class="pri" style="flex:1" data-go="meas">${ckDone(0)?'Edit check-in':'Open check-in'}</button></div></div></div><div class="dots" id="hd"><i class="on"></i><i></i></div></div>
  <section class="bento">
-  <button class="tile c lime span2" data-focus="fSteps"><span class="k">Steps <span>${S.stepSrc[sel]==='oura'?'Oura':'›'}</span></span><span class="orb" style="--sc:${(.55+.75*pct).toFixed(2)}"></span><span><span class="v">${st.toLocaleString('en-GB')}</span><br><span class="s">of ${G.steps.toLocaleString('en-GB')} ${sel===t?'today':nice(sel)}</span></span></button>
+  <button class="tile c lime span2" ${S.oura&&S.oura.linked?'data-go="osync"':'data-focus="fSteps"'}><span class="k">Steps <span>${S.stepSrc[sel]==='oura'?'Oura':'›'}</span></span><span class="orb" style="--sc:${(.55+.75*pct).toFixed(2)}"></span><span><span class="v">${st.toLocaleString('en-GB')}</span><br><span class="s">of ${G.steps.toLocaleString('en-GB')} ${sel===t?'today':nice(sel)}</span></span></button>
   <button class="tile" data-focus="fW"><span class="k">Weight <span>›</span></span><span><span class="v">${d.w??'–'}<small> kg</small></span><br><span class="s">${w7?'7-day avg '+w7.toFixed(1):'Weigh in each morning'}</span></span></button>
   <div class="tile c mint span2"><span class="k">Weekly goal</span><span><span class="v">${Math.min(week(0).length,3)}/3</span><br><span class="s">workouts this week</span></span>
    <span><span class="mini">${wk.map(k=>`<i class="${steps(k)>=G.steps?'hit':''}" style="height:${Math.max(6,steps(k)/wmx*100)}%"></i>`).join('')}</span><span class="days">${'MTWTFSS'.split('').map(x=>`<span>${x}</span>`).join('')}</span><span class="s">Steps: dark bars hit goal</span></span></div>
@@ -353,7 +353,7 @@ function home(){
 
  <div class="card"><div class="row sb"><button class="ghost" data-go="prev" aria-label="Previous day" style="padding:0 16px">‹</button><h3>${sel===t?'Log today':nice(sel)}</h3><button class="ghost" data-go="nextd" aria-label="Next day" style="padding:0 16px" ${sel>=t?'disabled style="opacity:.3"':''}>›</button></div>
  <div class="grid2">
-  <div><label for="fSteps">Steps</label><input id="fSteps" data-d="steps" type="number" inputmode="numeric" min="0" value="${esc(S.steps[sel]??'')}"></div>
+  ${S.oura&&S.oura.linked?'':`<div><label for="fSteps">Steps</label><input id="fSteps" data-d="steps" type="number" inputmode="numeric" min="0" value="${esc(S.steps[sel]??'')}"></div>`}
   <div><label for="fW">Weight (kg)</label><input id="fW" data-d="w" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(d.w??'')}"></div>
   ${fdOf(sel).length?`<button class="ghost" style="grid-column:1/-1;justify-content:space-between;display:flex;align-items:center" data-go="food"><span>Food diary: ${kc(sel).toLocaleString()} kcal · ${pr(sel)} g protein · ${fbr(sel)} g fibre</span><span>›</span></button>`:`<div><label for="fK">Calories</label><input id="fK" data-d="kcal" type="number" inputmode="numeric" min="0" value="${esc(d.kcal??'')}"></div>
   <div><label for="fP">Protein (g)</label><input id="fP" data-d="p" type="number" inputmode="numeric" min="0" value="${esc(d.p??'')}"></div><div><label for="fFb">Fibre (g)</label><input id="fFb" data-d="fib" type="number" inputmode="numeric" min="0" value="${esc(d.fib??'')}"></div>`}
@@ -707,7 +707,7 @@ function ouraConnect(){const b=ouraBase();if(!b){toast('Oura connection not set 
  const key=Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>(x%36).toString(36)).join('');
  S.oura={key,linked:false};save();location.href=b+'/login?key='+key}
 let ouraBusy=false;
-async function ouraSync(force){const b=ouraBase();if(!S.oura||!b||ouraBusy)return;if(!force&&S.oura.last&&Date.now()-S.oura.last<15*60e3)return;
+async function ouraSync(force){const b=ouraBase();if(!S.oura||!b||ouraBusy)return;if(!force&&S.oura.last&&Date.now()-S.oura.last<4*60e3)return;
  ouraBusy=true;try{const r=await fetch(`${b}/steps?key=${S.oura.key}&start=${shift(today(),-13)}&end=${shift(today(),1)}`);
   if(r.status===404||r.status===401){if(S.oura.linked)toast('Oura needs reconnecting');S.oura.linked=false;save();return}
   if(!r.ok)return;const d=await r.json();let n=0;
@@ -741,13 +741,14 @@ let stT;function syncState(now){if(!ouraBase())return;clearTimeout(stT);stT=setT
  post('/state',{id:nid(),state:{d:t,gm:S.gm===t,ge:S.ge===t,water:+S.water[t]||0,waterGoal:G.water,wkToday:S.sessions.some(x=>x.date===t),wkWeek:week(0).length,next:D[nextType()].name,nextKey:nextType(),nextSub:D[nextType()].sub,ouraKey:S.oura&&S.oura.linked?S.oura.key:null,ck:dw!==6||ckDone(0),habitsLeft:left,
   habitsDone:all.filter(r=>hDone(r,t)).length,habitsTotal:all.length,allLeft:all.filter(r=>!hDone(r,t)).map(r=>r.n),kcal:kc(t),kcalGoal:G.kcal,p:pr(t),pGoal:G.p,fib:fbr(t),fibGoal:G.fib,steps:steps(t),stepsGoal:G.steps,w:+day(t).w||null}}).catch(()=>{})},now?0:2500)}
 let wScript=null;function loadWScript(){if(wScript)return;fetch('widget/ogh-widget.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{wScript=t}).catch(()=>{})}
+const WKINDS=[['steps','Steps'],['calories','Calories'],['protein','Protein'],['fibre','Fibre'],['workouts','Workouts']];
 function widgetCard(){if(ouraBase())loadWScript();
  return `<div class="card"><div class="row sb"><h3>Home Screen widgets</h3><span class="sm mut">Via Scriptable</span></div>
- ${!ouraBase()?'<p class="sm mut">Switches on with the Cloudflare link (the same setup as Oura).</p>':`<ol class="sm" style="padding-left:18px;margin:8px 0">
- <li>Install the free <b>Scriptable</b> app from the App Store.</li><li>Tap <b>Copy widget script</b> below.</li><li>In Scriptable tap <b>+</b>, paste, and name it <b>OGH</b>.</li>
- <li>Long-press the Home Screen, tap <b>+</b>, add a Scriptable widget, then tap it and choose the <b>OGH</b> script.</li>
- <li>For a single stat, set <b>Parameter</b> to workouts, calories, steps or habits. A medium widget with no parameter shows all four.</li></ol>
- <button class="pri" style="width:100%" data-go="wcopy">Copy widget script</button>`}</div>`}
+ ${!ouraBase()?'<p class="sm mut">Switches on with the Cloudflare link.</p>':`<ol class="sm" style="padding-left:18px;margin:8px 0">
+ <li>Install the free <b>Scriptable</b> app.</li><li>Tap a <b>Copy</b> button below. In Scriptable tap <b>+</b>, paste, and name it as shown (e.g. <b>OGH Steps</b>). Repeat for each widget you want.</li>
+ <li>Long-press the Home Screen, tap <b>Edit → Add Widget</b>, choose <b>Scriptable</b>, add it, then tap it and pick the script.</li>
+ <li>To swipe between calories, protein and fibre, drag those widgets on top of each other to make a stack.</li></ol>
+ <div class="chips">${WKINDS.map(([k,n])=>`<button class="chip" data-wcopy="${k}">Copy OGH ${n}</button>`).join('')}</div>`}</div>`}
 function notifCard(){const P=S.notif.prefs,on=S.notif.on;
  const row=(k,lab,inner)=>`<div class="nrow"><button class="chip ${P[k].on?'on':''}" data-ntog="${k}" aria-pressed="${!!P[k].on}">${P[k].on?'On':'Off'}</button><div style="flex:1"><b>${lab}</b>${inner}</div></div>`;
  const tm=(k,i)=>`<input type="time" data-ntime="${k}${i!=null?'.'+i:''}" value="${esc(i!=null?P[k].t[i]:P[k].t)}" aria-label="Time">`;
@@ -885,7 +886,7 @@ app.addEventListener('click',ev=>{
  if(g==='fdel'){if(armed==='fdel'){S.food[sel]=fdOf(sel).filter(x=>x.id!==fAdd.edit);armed=null;save();view='food';render();toast('Removed')}else{armed='fdel';render()}return}
  if(g==='oon'){ouraConnect();return}
  if(g==='non'){notifOn();return}
- if(g==='wcopy'){if(!wScript){toast('Still loading, tap again in a second');loadWScript();return}const txt=wScript.replace('__BASE__',ouraBase()).replace('__ID__',nid());syncState(true);try{navigator.clipboard.writeText(txt).then(()=>toast('Widget script copied'),()=>toast("Couldn't copy, try again"))}catch(e){toast("Couldn't copy, try again")}return}
+ if(b.dataset.wcopy){if(!wScript){toast('Still loading, tap again in a second');loadWScript();return}const k=b.dataset.wcopy,txt=wScript.replace('__BASE__',ouraBase()).replace('__ID__',nid()).replace('__KIND__',k);syncState(true);try{navigator.clipboard.writeText(txt).then(()=>toast(`Copied. Name it "OGH ${WKINDS.find(x=>x[0]===k)[1]}" in Scriptable`),()=>toast("Couldn't copy, try again"))}catch(e){toast("Couldn't copy, try again")}return}
  if(g==='noff'){if(armed==='noff'){armed=null;notifOff()}else{armed='noff';render()}return}
  if(g==='ntest'){post('/test',{id:nid()}).then(r=>toast(r.ok?'Test sent':'Test failed')).catch(()=>toast('Test failed'));return}
  if(b.dataset.ntog){const P=S.notif.prefs[b.dataset.ntog];P.on=P.on?0:1;save();pushPrefs();render();return}
@@ -934,6 +935,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkInten
 if(!deepLink()){if(geDue())gmStart('e');else if(gmDue())gmStart('m');else{render();autoCk()}}
 checkIntent();
 ouraSync(true);
+setInterval(()=>{if(!document.hidden)ouraSync(false)},5*60e3);
 }
 </script>
 </body>
