@@ -483,7 +483,7 @@ const brandTxt=b=>(Array.isArray(b)?b:[b]).filter(Boolean).map(x=>String(x).repl
 function fromOFF(p){const n=p.nutriments||{};let kcal=n['energy-kcal_100g'];if(!(kcal>0)&&n.energy_100g>0)kcal=n.energy_100g/4.184;
  if(!(kcal>0)||kcal>900||!p.product_name)return null;const sq=+p.serving_quantity;
  return{id:'off'+p.code,code:p.code,n:String(p.product_name).trim(),b:brandTxt(p.brands)||'',per:{kcal:+kcal.toFixed(1),p:+(+n.proteins_100g||0).toFixed(1),c:+(+n.carbohydrates_100g||0).toFixed(1),f:+(+n.fat_100g||0).toFixed(1)},serv:sq>0&&sq<2000?['1 serving',sq]:null}}
-let fAdd={meal:'b',q:'',res:null,busy:false,err:'',tab:'recent',pick:null,edit:null,uk:true,mode:'list'};
+let fAdd={cf:{shop:"Gail's",drink:'latte',size:1,milk:'semi',syr:0,sug:0,cream:false,ovr:'',fav:true},meal:'b',q:'',res:null,busy:false,err:'',tab:'recent',pick:null,edit:null,uk:true,mode:'list'};
 const localMatch=q=>{const w=q.toLowerCase().split(/\s+/).filter(Boolean);return S.myfoods.concat(BASIC).filter(x=>w.every(t=>x.n.toLowerCase().includes(t)))};
 async function offSearch(q){fAdd.busy=true;fAdd.err='';fAdd.res=null;render();
  try{const r=await fetch('https://search.openfoodfacts.org/search?'+new URLSearchParams({q:q+(fAdd.uk?' countries:"en:united-kingdom"':''),page_size:'30',fields:'code,product_name,brands,nutriments,serving_quantity',langs:'en'}));
@@ -518,7 +518,7 @@ function food(){
  </div>
  <div class="card" style="padding:14px 18px"><div class="row sb sm"><span>Carbs <b>${C} g</b></span><span>Fat <b>${F} g</b></span><span>Protein <b>${P} g</b></span></div>${bar(K,G.kcal,K>G.kcal+100?'over':'')}</div>
  ${MEALS.map(([m,n])=>{const it=es.filter(e=>e.meal===m),yi=y.filter(e=>e.meal===m);return `<div class="card"><div class="row sb"><h3>${n}</h3><span class="sm mut">${Math.round(sum(it,'kcal'))} kcal · ${Math.round(sum(it,'p'))} g protein</span></div>
-  ${it.map(e=>`<button class="fe" data-fedit="${e.id}"><span><b>${esc(e.n)}</b><span class="sm mut">${e.q?'Quick add':(e.src&&e.src.serv?+(e.g/e.src.serv[1]).toFixed(2)+' × '+esc(e.src.serv[0].replace(/^1 /,''))+' · ':'')+esc(e.g)+' g'}${e.b?' · '+esc(e.b):''}</span></span><span class="sm" style="text-align:end"><b>${Math.round(e.kcal)}</b> kcal<br><span class="mut">${Math.round(e.p)} g P</span></span></button>`).join('')}
+  ${it.map(e=>`<button class="fe" data-fedit="${e.id}"><span><b>${esc(e.n)}</b><span class="sm mut">${e.q?'Quick add':e.b==='Coffee shop'?(e.g===100?'1 drink':+(e.g/100).toFixed(2)+' drinks'):(e.src&&e.src.serv?+(e.g/e.src.serv[1]).toFixed(2)+' × '+esc(e.src.serv[0].replace(/^1 /,''))+' · ':'')+esc(e.g)+' g'}${e.b?' · '+esc(e.b):''}</span></span><span class="sm" style="text-align:end"><b>${Math.round(e.kcal)}</b> kcal<br><span class="mut">${Math.round(e.p)} g P</span></span></button>`).join('')}
   <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="sec" data-fadd="${m}">+ Add food</button>${!it.length&&yi.length?`<button class="ghost" data-fcopy="${m}">Copy yesterday's ${n.toLowerCase()}</button>`:''}</div></div>`}).join('')}
  <p class="sm mut" style="text-align:center">Food data from Open Food Facts, a free community database. Check labels on anything that looks off.</p>`;
 }
@@ -534,6 +534,7 @@ function addView(){
   <p class="sm mut" id="pCF">Carbs ${v.c} g · Fat ${v.f} g</p>
   ${fAdd.edit?`<div class="chips">${MEALS.map(([m,n])=>`<button class="chip ${fAdd.meal===m?'on':''}" data-fmeal="${m}">${n}</button>`).join('')}</div>`:''}
   <div class="row" style="margin-top:10px"><button class="pri" style="flex:2" data-go="fsave">${fAdd.edit?'Save':'Add'}</button>${fAdd.edit?`<button class="ghost" style="flex:1" data-go="fdel">${armed==='fdel'?'Tap again':'Delete'}</button>`:''}</div></div>`}
+ else if(fAdd.mode==='coffee'){h+=coffeeView()}
  else if(fAdd.mode==='quick'){const e=fAdd.edit?fdOf(sel).find(x=>x.id===fAdd.edit):null;
   h+=`<form id="qF" class="card"><h3>Quick add</h3><p class="sm mut" style="margin:4px 0 8px">Just the numbers, for meals out or anything not in the database.</p><div class="grid2">
   <div style="grid-column:1/-1"><label for="qN">Name (optional)</label><input id="qN" name="n" maxlength="60" value="${esc(e?e.n:'')}"></div>
@@ -549,12 +550,41 @@ function addView(){
  else{const list=lastList=fAdd.busy?[]:fAdd.res!=null?fAdd.res:fAdd.tab==='mine'?S.myfoods:fAdd.tab==='basic'?BASIC:S.recent;
   h+=`<form id="sF" class="row" style="margin-top:12px"><input id="sQ" type="search" placeholder="Search foods, e.g. Tesco chicken" value="${esc(fAdd.q)}" aria-label="Search foods" enterkeyhint="search"><button class="pri">Search</button></form>
   <div class="row" style="margin-top:10px"><button class="sec" style="flex:1" data-go="scan">Scan barcode</button><button class="ghost" style="flex:1" data-go="fquick">Quick add</button></div>
+  <button class="ghost" style="width:100%;margin-top:8px" data-go="coffee">Coffee shop drink</button>
   <div class="chips">${fAdd.res!=null?`<button class="chip" data-go="fclear">← Back to lists</button><button class="chip ${fAdd.uk?'on':''}" data-go="fuk">UK products only</button>`:[['recent','Recent'],['mine','My foods'],['basic','Basic foods']].map(([k,n])=>`<button class="chip ${fAdd.tab===k?'on':''}" data-ftab="${k}">${n}</button>`).join('')}</div>
   ${fAdd.busy?'<p class="mut">Looking it up…</p>':fAdd.err?`<p class="up2">${fAdd.err}</p>`:''}
   <div class="card" style="padding:6px 16px">${list.length?list.map((x,i)=>`<button class="fe" data-fpick="${i}"><span><b>${esc(x.n)}</b><span class="sm mut">${esc(x.b||'')}${x.b?' · ':''}${x.serv?esc(x.serv[0])+' '+x.serv[1]+' g':'per 100 g'}</span></span><span class="sm" style="text-align:end"><b>${Math.round(x.per.kcal*(x.serv?x.serv[1]:100)/100)}</b> kcal<br><span class="mut">${(x.per.p*(x.serv?x.serv[1]:100)/100).toFixed(1)} g P</span></span></button>`).join(''):`<p class="mut sm">${fAdd.res!=null?'Nothing found. Try fewer words, turn off UK only, or create it.':fAdd.tab==='mine'?'Foods you create show here.':'Foods you add show here for next time.'}</p>`}</div>
   <button class="ghost" style="width:100%" data-go="fcustom">+ Create a food</button>`}
  app.innerHTML=h;
 }
+
+/* coffee shop drink builder: estimates from milk volume (calibrated on Costa/Starbucks published figures) */
+const CF_SHOPS=["Gail's",'Pret','Costa','Starbucks','Caffè Nero','Other'];
+const CF_MILK={whole:['Whole',64,3.4,4.7,3.6],semi:['Semi-skimmed',46,3.5,4.8,1.7],skim:['Skimmed',35,3.5,5,0.1],oat:['Oat',60,1,6.5,3],soy:['Soya',40,3.3,2.5,1.9],almond:['Almond',22,0.5,1.5,1.8],coconut:['Coconut',25,0.2,2.8,1.5],none:['No milk',0,0,0,0]};
+// drink: label, milk ml per size [S,M,L], extra kcal per size, extra carbs per size, has sizes
+const CF_DRINKS={latte:['Latte',[240,325,420]],flat:['Flat white',[180]],capp:['Cappuccino',[215,290,380]],cortado:['Cortado',[100]],americano:['Americano with milk',[30,30,40]],black:['Black coffee',[0,0,0]],mocha:['Mocha',[220,300,390],[70,95,120],[12,16,20]],hotchoc:['Hot chocolate',[240,325,420],[90,120,150],[18,24,30]],chai:['Chai latte',[240,325,420],[60,80,100],[15,20,25]],matcha:['Matcha latte',[240,325,420],[10,12,15],[1,1,2]],iced:['Iced latte',[180,240,310]]};
+const cfSizes=shop=>shop==='Starbucks'?['Tall','Grande','Venti']:['Small','Regular','Large'];
+function cfCalc(c){const d=CF_DRINKS[c.drink],m=CF_MILK[d[1][0]===0?'none':c.milk],i=Math.min(c.size,d[1].length-1),ml=d[1][i];
+ let kcal=ml*m[1]/100+2+(d[2]?d[2][i]:0)+c.syr*20+c.sug*16+(c.cream?70:0),p=ml*m[2]/100,cb=ml*m[3]/100+(d[3]?d[3][i]:0)+c.syr*5+c.sug*4+(c.cream?1:0),f=ml*m[4]/100+(c.cream?7:0)+(c.drink==='mocha'||c.drink==='hotchoc'?2:0);
+ return{kcal:Math.round(kcal),p:+p.toFixed(1),c:+cb.toFixed(1),f:+f.toFixed(1)}}
+function cfName(c){const d=CF_DRINKS[c.drink],sz=d[1].length>1&&c.drink!=='americano'&&c.drink!=='black'?cfSizes(c.shop)[c.size].toLowerCase()+' ':'',milk=d[1][0]===0?'':', '+CF_MILK[c.milk][0].toLowerCase();
+ const ex=[c.syr?c.syr+' syrup':'',c.sug?c.sug+' sugar':'',c.cream?'cream':''].filter(Boolean).join(', ');return `${c.shop==='Other'?'':c.shop+' '}${sz}${d[0].toLowerCase()}${milk}${ex?' ('+ex+')':''}`.replace(/^./,x=>x.toUpperCase())}
+function coffeeView(){const c=fAdd.cf,v=cfCalc(c),d=CF_DRINKS[c.drink],ov=+c.ovr>0;
+ const chips=(k,opts)=>`<div class="chips">${opts.map(([val,lab])=>`<button class="chip ${String(c[k])===String(val)?'on':''}" data-cf="${k}" data-v="${esc(val)}">${esc(lab)}</button>`).join('')}</div>`;
+ const step=(k,lab)=>`<div class="row sb" style="padding:6px 0"><span>${lab}</span><div class="row"><button class="ghost ib" data-cfs="${k}.-1" aria-label="Less">−</button><b style="min-width:1.5em;text-align:center">${c[k]}</b><button class="ghost ib" data-cfs="${k}.1" aria-label="More">+</button></div></div>`;
+ return `<div class="card"><h3>Coffee shop drink</h3>
+ <p class="sm mut" style="margin:6px 0 0">Shop</p>${chips('shop',CF_SHOPS.map(x=>[x,x]))}
+ <p class="sm mut" style="margin:6px 0 0">Drink</p>${chips('drink',Object.entries(CF_DRINKS).map(([k,x])=>[k,x[0]]))}
+ ${d[1].length>1&&c.drink!=='black'?`<p class="sm mut" style="margin:6px 0 0">Size</p>${chips('size',cfSizes(c.shop).map((x,i)=>[i,x]))}`:''}
+ ${c.drink!=='black'?`<p class="sm mut" style="margin:6px 0 0">Milk</p>${chips('milk',Object.entries(CF_MILK).filter(([k])=>k!=='none').map(([k,x])=>[k,x[0]]))}`:''}
+ ${step('syr','Syrup pumps')}${step('sug','Sugar sachets')}
+ <div class="row sb" style="padding:6px 0"><span>Whipped cream</span><button class="chip ${c.cream?'on':''}" data-cfc="1">${c.cream?'Yes':'No'}</button></div></div>
+ <div class="card"><div class="sm mut">${esc(cfName(c))}</div>
+ <div class="bento" style="margin-top:10px"><div class="tile c lime" style="min-height:90px"><span class="k">Calories</span><span class="v">${ov?Math.round(+c.ovr):v.kcal}</span></div><div class="tile c pink" style="min-height:90px"><span class="k">Protein</span><span class="v">${v.p}<small> g</small></span></div></div>
+ <label class="sm mut" for="cfO" style="display:block;margin-top:12px;font-weight:600">Shop's own calorie figure (optional)</label><input id="cfO" type="number" inputmode="numeric" min="0" placeholder="Leave blank to use the estimate" value="${esc(c.ovr)}">
+ <p class="sm mut">Estimated from the cup size and milk, so expect it to be within about 20%. If the menu or app lists calories, pop that in and it'll be used instead.</p>
+ <label class="row sm" style="margin:6px 0 12px"><input type="checkbox" id="cfFav" style="width:auto;min-height:0" ${c.fav?'checked':''}> Save to My foods for one-tap next time</label>
+ <button class="pri" style="width:100%;font-size:18px" data-go="cfadd">Add drink</button></div>`}
 
 /* barcode scanner */
 let scanCtl=null;
@@ -585,7 +615,7 @@ async function ouraSync(force){const b=ouraBase();if(!S.oura||!b||ouraBusy)retur
  }catch(e){}finally{ouraBusy=false}}
 
 let lastView=null;
-function render(){header();if(view!=='work')lastStep=-1;document.body.classList.toggle('focus',view==='gm');if(view!=='routine'&&view!=='gm')rdraft=null;
+function render(){if(view===lastView)app.classList.remove('enter','slow');header();if(view!=='work')lastStep=-1;document.body.classList.toggle('focus',view==='gm');if(view!=='routine'&&view!=='gm')rdraft=null;
  if(view==='gm')gm();else if(view==='routine')routine();else if(view==='food')food();else if(view==='add')addView();else if(view==='work'&&S.active)work();else if(view==='hist')hist();else if(view==='prog')prog();else if(view==='meas')meas();else{view='home';home()}
  if(view!==lastView){app.classList.remove('enter','slow');if(view!=='work'&&view!=='gm'){void app.offsetWidth;app.classList.add('enter');if(slowIn)app.classList.add('slow')}lastView=view}slowIn=false}
 const gmDue=()=>!S.active&&S.gm!==today()&&view!=='work'&&view!=='gm';
@@ -605,6 +635,7 @@ $('nProg').onclick=()=>{view='prog';armed=null;render();scrollTo(0,0)};
 $('nHist').onclick=()=>{view='hist';armed=null;render();scrollTo(0,0)};
 
 app.addEventListener('input',ev=>{const x=ev.target;
+ if(x.id==='cfO'){fAdd.cf.ovr=x.value;const t=document.querySelector('.tile.lime .v');if(t)t.textContent=+x.value>0?Math.round(+x.value):cfCalc(fAdd.cf).kcal;return}
  if(x.id==='fG'&&fAdd.pick){fAdd.g=x.value;const v=calc(fAdd.pick,+x.value||0);$('pK').textContent=Math.round(v.kcal);$('pP').textContent=v.p;$('pCF').textContent=`Carbs ${v.c} g · Fat ${v.f} g`;const sv=$('fS');if(sv)sv.value=+((+x.value||0)/unitOf(fAdd.pick)).toFixed(2);syncSv();return}
  if(x.id==='fS'&&fAdd.pick){const g=+(Math.max(0,+x.value||0)*unitOf(fAdd.pick)).toFixed(1);fAdd.g=g;$('fG').value=g;const v=calc(fAdd.pick,g);$('pK').textContent=Math.round(v.kcal);$('pP').textContent=v.p;$('pCF').textContent=`Carbs ${v.c} g · Fat ${v.f} g`;syncSv();return}if(x.dataset.f&&S.active){S.active.ex[x.dataset.e].sets[x.dataset.s][x.dataset.f]=x.value;save()}});
 app.addEventListener('change',ev=>{const x=ev.target;
@@ -633,6 +664,9 @@ app.addEventListener('click',ev=>{
  if(g==='hist'){$('nHist').click();return}
  if(b.dataset.step!=null){go(+b.dataset.step);return}
  if(b.dataset.fadd){openAdd(b.dataset.fadd);return}
+ if(b.dataset.cf){const c=fAdd.cf,k=b.dataset.cf;c[k]=k==='size'?+b.dataset.v:b.dataset.v;if(k==='drink'&&CF_DRINKS[c.drink][1].length===1)c.size=0;else if(k==='drink'&&c.size===0&&CF_DRINKS[c.drink][1].length>1)c.size=1;c.ovr='';render();return}
+ if(b.dataset.cfs){const[k,dd]=b.dataset.cfs.split('.');fAdd.cf[k]=Math.max(0,Math.min(6,fAdd.cf[k]+(+dd)));render();return}
+ if(b.dataset.cfc){fAdd.cf.cream=!fAdd.cf.cream;render();return}
  if(b.dataset.ftab){fAdd.tab=b.dataset.ftab;render();return}
  if(b.dataset.fpick!=null){pickFood(lastList[+b.dataset.fpick]);return}
  if(b.dataset.fsv){fAdd.g=+(+b.dataset.fsv*unitOf(fAdd.pick)).toFixed(1);render();return}
@@ -641,6 +675,11 @@ app.addEventListener('click',ev=>{
  if(b.dataset.fcopy){const m=b.dataset.fcopy,L=S.food[sel]=S.food[sel]||[];fdOf(shift(sel,-1)).filter(e=>e.meal===m).forEach(e=>L.push({...e,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)}));save();render();toast('Copied from yesterday');return}
  if(g==='food'){view='food';armed=null;render();scrollTo(0,0);return}
  if(g==='scan'){startScan();return}
+ if(g==='coffee'){fAdd.mode='coffee';render();scrollTo(0,0);return}
+ if(g==='cfadd'){const c=fAdd.cf,v=cfCalc(c),o=+($('cfO').value||0);c.fav=$('cfFav').checked;if(o>0){const r=o/v.kcal||1;v.kcal=o;v.c=+(v.c*r).toFixed(1);v.f=+(v.f*r).toFixed(1)}
+  const fd={id:'cf'+Date.now().toString(36),n:cfName(c),b:'Coffee shop',per:v,serv:['1 drink',100]};
+  if(c.fav&&!S.myfoods.some(x=>x.n===fd.n&&x.per.kcal===fd.per.kcal))S.myfoods.unshift(fd);
+  addEntry(fd,100,fAdd.meal);c.ovr='';view='food';render();scrollTo(0,0);toast('Drink added');return}
  if(g==='fquick'){fAdd.mode='quick';fAdd.edit=null;render();return}
  if(g==='fcustom'){fAdd.mode='custom';fAdd.custom={n:fAdd.q||'',g:100};render();return}
  if(g==='fclear'){fAdd.res=null;fAdd.q='';render();return}
