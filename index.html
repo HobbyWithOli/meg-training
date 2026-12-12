@@ -179,6 +179,11 @@ body.focus header,body.focus nav.tab{display:none}
 .hero .sl.next{background:none;padding:22px;display:grid;gap:12px;align-content:start}
 </style>
 <style>
+.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+#cele{position:fixed;inset:0;display:none;place-items:center;background:rgba(18,19,16,.55);z-index:25;padding:24px}
+.cbox{background:var(--card);border-radius:28px;padding:28px 24px;text-align:center;max-width:360px;width:100%;animation:fade .4s ease both}
+.cbox h2{font-size:28px;margin:6px 0}.cbox p{color:var(--mut);margin:0 0 18px}.cbox button{width:100%}
+.cbig{font:700 88px/1 'Inter Tight',sans-serif;background:linear-gradient(135deg,#c8f43c,#62b6ec 60%,#f9a8d4);-webkit-background-clip:text;background-clip:text;color:transparent}
 .nrow{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--ln)}.nrow b{display:block;margin-bottom:4px}.nrow input[type=time]{width:auto;min-width:110px;margin:0 6px 6px 0}
 .hab{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--ln)}.hab:last-child{border:0}.hab b{display:block}
 .hab.off{opacity:.55}.hab .tick:disabled{opacity:.4}
@@ -202,6 +207,7 @@ body.focus header,body.focus nav.tab{display:none}
 </nav>
 <div id="rest"><div class="wrap"><span class="sm">Rest</span><b id="rt">1:30</b><button id="rAdd">+15s</button><button id="rSkip">Skip</button></div></div>
 <div id="toast"></div>
+<div id="cele" role="dialog" aria-label="Milestone"></div>
 <div id="scan" role="dialog" aria-label="Barcode scanner"><video id="scanV" playsinline muted></video><div class="sbox"></div>
  <div class="sbar"><p id="scanMsg">Starting camera…</p><form id="bcF" class="row"><input id="bcIn" inputmode="numeric" placeholder="Or type the barcode number" aria-label="Barcode number"><button class="sec">Look up</button></form><button class="ghost" id="scanX" style="width:100%;margin-top:8px;color:#fff;border-color:rgba(255,255,255,.4)">Close</button></div></div>
 
@@ -240,7 +246,7 @@ let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 S=Object.assign({water:{},sessions:[],steps:{},levels:{},active:null,days:{},meas:{},goals:{},pil:{},routine:null,rlog:{}},S||{});
 S.goals=Object.assign({steps:15000,kcal:1750,p:130,w:67,fib:30,water:2000},S.goals);
 const G=S.goals;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{typeof syncState==='function'&&syncState()}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{typeof syncState==='function'&&syncState()}catch(e){}try{typeof goalCheckSoon==='function'&&goalCheckSoon()}catch(e){}};
 const pad=n=>String(n).padStart(2,'0');
 const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>ds(new Date());
@@ -755,6 +761,40 @@ function notifCard(){const P=S.notif.prefs,on=S.notif.on;
  <div class="row" style="margin-top:10px"><button class="sec" style="flex:1" data-go="ntest">Send a test</button><button class="ghost" style="flex:1" data-go="noff">${armed==='noff'?'Tap again':'Turn off'}</button></div>`;
  return `<div class="card"><div class="row sb"><h3>Notifications</h3><span class="sm mut">${on?'On':'Off'}</span></div>${body}</div>`}
 
+
+/* ---------- celebrations ---------- */
+const MS={hab:[3,7,14,21,30,50,75,100,150,200,365],steps:[3,7,14,21,30,50,100],weeks:[2,4,8,12,16,26,52],total:[1,10,25,50,75,100,150,200,300]};
+let celeQ=[],celeOpen=false;
+function confetti(big){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const c=document.createElement('canvas'),x=c.getContext('2d'),W=innerWidth,H=innerHeight,dpr=devicePixelRatio||1;c.width=W*dpr;c.height=H*dpr;c.className='confetti';document.body.appendChild(c);x.scale(dpr,dpr);
+ const cols=['#c8f43c','#62b6ec','#f9a8d4','#bdefd8','#ffffff'],n=big?220:120,P=[];
+ for(let i=0;i<n;i++){const fromL=i%2===0;P.push({x:big?W*Math.random():(fromL?-10:W+10),y:big?-20-Math.random()*H*.4:H*.75,vx:big?(Math.random()-.5)*3:(fromL?1:-1)*(4+Math.random()*7),vy:big?2+Math.random()*3:-(9+Math.random()*7),r:Math.random()*6.28,vr:(Math.random()-.5)*.3,w:6+Math.random()*6,h:8+Math.random()*8,c:cols[i%cols.length]})}
+ const t0=performance.now(),dur=big?3200:2400;
+ (function f(t){const el=t-t0;x.clearRect(0,0,W,H);for(const p of P){p.vy+=.18;p.vx*=.992;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.globalAlpha=Math.max(0,1-el/dur);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r*2)));x.restore()}
+  if(el<dur)requestAnimationFrame(f);else c.remove()})(t0)}
+function showCele(){if(celeOpen||!celeQ.length)return;const o=celeQ.shift();celeOpen=true;const d=$('cele');
+ d.innerHTML=`<div class="cbox"><div class="cbig">${esc(o.big)}</div><h2>${esc(o.title)}</h2><p>${esc(o.sub||'')}</p><button class="pri big2" id="celeX">Keep going</button></div>`;d.style.display='grid';confetti(true);
+ $('celeX').onclick=()=>{d.style.display='none';celeOpen=false;setTimeout(showCele,250)}}
+function cele(key,o){const t=today();if(!S.cele||S.cele.d!==t)S.cele={d:t,k:[]};if(S.cele.k.includes(key))return;S.cele.k.push(key);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ if(o.title){celeQ.push(o);showCele()}else{confetti(false);toast(o.msg)}}
+function checkGoals(){const t=today();if(view==='gm'&&gmSteps[gmI]!=='done'&&!celeOpen){}
+ if(steps(t)>=G.steps)cele('steps',{msg:`Step goal hit: ${steps(t).toLocaleString()} steps`});
+ if(pr(t)>=G.p)cele('protein',{msg:'Protein target hit'});
+ if(fbr(t)>=G.fib)cele('fibre',{msg:'Fibre target hit'});
+ if((+S.water[t]||0)>=G.water)cele('water',{msg:'Water target hit'});
+ const all=[...(S.routine||[]),...(S.habits||[]),...(S.eroutine||[])].filter(r=>sched(r,t));
+ if(all.length&&all.every(r=>hDone(r,t)))cele('habits',{msg:'Every habit done today'});
+ const todayS=S.sessions.filter(x=>x.date===t);
+ todayS.forEach(x=>cele('wk'+x.id,{msg:`${D[x.type].name} done`}));
+ if(todayS.length&&week(0).length>=3)cele('week3',{big:'3/3',title:'Workout week complete',sub:'All three workouts done this week. That is the hard part.'});
+ if(todayS.length&&MS.total.includes(S.sessions.length))cele('wt'+S.sessions.length,{big:String(S.sessions.length),title:S.sessions.length===1?'First workout done':`Workout number ${S.sessions.length}`,sub:S.sessions.length===1?'The first one is the hardest. Brilliant start.':'Every one of those counted.'});
+ let ss=0;for(let k=t;ss<400&&steps(k)>=G.steps;k=shift(k,-1))ss++;
+ if(MS.steps.includes(ss))cele('ss'+ss,{big:String(ss),title:`${ss}-day step streak`,sub:`${(G.steps/1000)}k steps every day for ${ss} days running.`});
+ all.filter(r=>hDone(r,t)).forEach(r=>{const n=hStreak(r);if(MS.hab.includes(n))cele('hs'+r.id+'_'+n,{big:String(n),title:`${n}-day streak`,sub:`${r.n}, every scheduled day for ${n} days.`})});
+ const fw=streak();if(full(0)&&MS.weeks.includes(fw))cele('fw'+fw,{big:String(fw),title:`${fw} full weeks in a row`,sub:'Three workouts and two pilates classes, week after week.'});
+}
+let cgT;const goalCheckSoon=()=>{clearTimeout(cgT);cgT=setTimeout(()=>{try{checkGoals()}catch(e){}},500)};
+
 let lastView=null;
 function render(){if(view===lastView)app.classList.remove('enter','slow');header();if(view!=='work')lastStep=-1;document.body.classList.toggle('focus',view==='gm');if(view!=='routine'&&view!=='gm')rdraft=null;
  if(view==='gm')gm();else if(view==='routine')routine();else if(view==='food')food();else if(view==='habits')habits();else if(view==='add')addView();else if(view==='work'&&S.active)work();else if(view==='hist')hist();else if(view==='prog')prog();else if(view==='meas')meas();else{view='home';home()}
@@ -791,7 +831,7 @@ app.addEventListener('change',ev=>{const x=ev.target;
  if(x.dataset.d){const k=x.dataset.d,v=x.value===''?null:Math.max(0,+x.value);
   if(k==='steps'){if(v==null)delete S.steps[sel];else S.steps[sel]=Math.round(v)}
   else{const d=S.days[sel]=S.days[sel]||{};if(v==null)delete d[k];else d[k]=v}
-  save();header();toast(k==='steps'&&v>=G.steps?'Step goal hit':k==='p'&&v>=G.p?'Protein target hit':'Saved')}});
+  save();if(view==='home')render();else header();toast('Saved')}});
 app.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target;
  if(f.id==='sF'){const v=$('sQ').value.trim();fAdd.q=v;if(v)offSearch(v);$('sQ').blur();return}
  if(f.id==='qF'){const k=sel,n=f.elements.n.value.trim()||'Quick add',kcal=Math.max(0,+f.elements.kcal.value||0),pp=Math.max(0,+f.elements.p.value||0),fbv=Math.max(0,+f.elements.fb.value||0);const L=S.food[k]=S.food[k]||[];
