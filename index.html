@@ -277,8 +277,8 @@ function spark(vals){const v=vals.filter(x=>x!=null);if(v.length<2)return '';con
 function header(){
  const done=week(0).map(s=>s.type),pw=pilW(0);
  $('dt').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
- $('pips').innerHTML=ORDER.map(t=>`<span class="pip ${done.includes(t)?'on':''}">${done.includes(t)?'✓ ':''}${D[t].name}</span>`).join('')+[1,2].map(i=>`<span class="pip ${pw>=i?'on':''}">Pilates</span>`).join('');
- const n=streak();$('streak').textContent=`${week(0).length}/3 workouts · ${ckDone(0)?pw+'/2 pilates':'pilates at Saturday check-in'}`+(n?` · ${n}-week streak`:'');
+ $('pips').innerHTML=ORDER.map(t=>`<span class="pip ${done.includes(t)?'on':''}">${done.includes(t)?'✓ ':''}${D[t].name}</span>`).join('');
+ const n=streak();$('streak').textContent=`${week(0).length}/3 workouts this week`+(n?` · ${n}-week streak`:'');
  $('nHome').classList.toggle('on',view==='home'||view==='work'||view==='meas');$('nFood').classList.toggle('on',view==='food'||view==='add');$('nProg').classList.toggle('on',view==='prog');$('nHist').classList.toggle('on',view==='hist');
 }
 
