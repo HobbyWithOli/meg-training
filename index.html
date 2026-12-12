@@ -119,21 +119,16 @@ nav.tab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;
 .dn2{color:var(--ok);font-weight:700}.up2{color:var(--ac);font-weight:700}
 </style>
 <style>
-@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-@keyframes inR{from{opacity:0;transform:translateX(48px)}to{opacity:1;transform:none}}
-@keyframes inL{from{opacity:0;transform:translateX(-48px)}to{opacity:1;transform:none}}
-@keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
-@keyframes tdown{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
-.enter>*,.enter .tile{animation:up .45s cubic-bezier(.2,.7,.2,1) both}
-.enter>:nth-child(2){animation-delay:.05s}.enter>:nth-child(3){animation-delay:.1s}.enter>:nth-child(4){animation-delay:.15s}.enter>:nth-child(n+5){animation-delay:.2s}
-.enter .tile:nth-child(2){animation-delay:.04s}.enter .tile:nth-child(3){animation-delay:.08s}.enter .tile:nth-child(4){animation-delay:.12s}.enter .tile:nth-child(5){animation-delay:.16s}.enter .tile:nth-child(6){animation-delay:.2s}
-.stepcard.inR{animation:inR .35s cubic-bezier(.2,.7,.2,1) both}.stepcard.inL{animation:inL .35s cubic-bezier(.2,.7,.2,1) both}
-.stepcard{transition:opacity .22s ease,transform .22s ease}.stepcard.outL{opacity:0;transform:translateX(-48px)}.stepcard.outR{opacity:0;transform:translateX(48px)}
-.tick.on{animation:pop .3s ease}
-#toast.pop{animation:tdown .25s ease}
-button,.tile,.chip,.seg span,nav.tab button{transition:background-color .25s,color .25s,transform .15s}
-button:active,.tile:active{transform:scale(.97)}
-.mtr i,.bars i{transition:width .5s,height .5s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.enter>*,.enter .tile{animation:fade .6s ease both}
+.enter>:nth-child(2){animation-delay:.06s}.enter>:nth-child(3){animation-delay:.12s}.enter>:nth-child(4){animation-delay:.18s}.enter>:nth-child(n+5){animation-delay:.24s}
+.enter .tile:nth-child(2){animation-delay:.05s}.enter .tile:nth-child(3){animation-delay:.1s}.enter .tile:nth-child(4){animation-delay:.15s}.enter .tile:nth-child(5){animation-delay:.2s}.enter .tile:nth-child(6){animation-delay:.25s}
+.stepcard.inR,.stepcard.inL{animation:fade .5s ease both}
+.stepcard{transition:opacity .25s ease}.stepcard.outL,.stepcard.outR{opacity:0}
+.tick.on{animation:fade .4s ease}
+#toast.pop{animation:fade .35s ease}
+button,.tile,.chip,.seg span,nav.tab button{transition:background-color .3s,color .3s,opacity .2s}
+button:active,.tile:active{opacity:.75}
 .steps{display:flex;gap:4px;margin:14px 0 4px}
 .seg2{flex:1;min-height:28px;padding:0;background:none;position:relative}.seg2::after{content:'';position:absolute;left:0;right:0;top:10px;height:8px;border-radius:99px;background:var(--ln);transition:background-color .3s}.seg2.d::after{background:var(--lime)}.seg2.cur::after{background:var(--b)}
 </style>
@@ -302,7 +297,7 @@ const exDone=e=>e.sets.length&&e.sets.every(s=>s.done);
 function go(to){if(busy)return;const A=S.active;if(!A)return;to=Math.max(0,Math.min(A.ex.length+1,to));if(to===A.step)return;
  const c=document.querySelector('.stepcard');busy=true;
  const fin=()=>{busy=false;A.step=to;save();render();scrollTo({top:0,behavior:'smooth'})};
- if(c&&!matchMedia('(prefers-reduced-motion:reduce)').matches){c.classList.add(to>A.step?'outL':'outR');setTimeout(fin,230)}else fin()}
+ if(c&&!matchMedia('(prefers-reduced-motion:reduce)').matches){c.classList.add(to>A.step?'outL':'outR');setTimeout(fin,260)}else fin()}
 function work(){
  const A=S.active,W=D[A.type],n=A.ex.length;A.warm=A.warm||[];if(A.step==null)A.step=0;
  const stp=A.step,anim=stp!==lastStep?(stp>lastStep?'inR':'inL'):'';lastStep=stp;
