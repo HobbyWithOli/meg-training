@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
- <defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4a6c6"/><stop offset="1" stop-color="#b9a6f0"/></linearGradient></defs>
- <rect width="1024" height="1024" fill="#f8ecef"/>
- <circle cx="300" cy="512" r="118" fill="none" stroke="url(#r)" stroke-width="58" stroke-linecap="round" stroke-dasharray="600 742" transform="rotate(-90 300 512)"/>
- <text x="458" y="610" font-family="Inter Display" font-weight="600" font-size="270" letter-spacing="-10" fill="#1d1418">GH</text>
-</svg>
