@@ -162,6 +162,17 @@ body.focus header,body.focus nav.tab{display:none}
 .sbar{position:relative;padding:16px 16px calc(16px + env(safe-area-inset-bottom));color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.8) 30%)}
 .sbar p{text-align:center;font-weight:600}.sbar input{background:rgba(255,255,255,.95);color:#121310}
 </style>
+<style>
+.swipe{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.swipe::-webkit-scrollbar{display:none}
+.swipe>.sl{flex:0 0 100%;scroll-snap-align:start;min-width:0}
+.tile.sw{padding:0;gap:0;justify-content:stretch}
+.tile.sw .sl{background:none;color:inherit;border-radius:0;padding:14px;text-align:start;display:flex;flex-direction:column;justify-content:space-between;gap:6px;font-weight:400;min-height:112px}
+.dots{display:flex;gap:5px;justify-content:center;padding:0 0 10px}
+.dots i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.25;transition:opacity .3s}.dots i.on{opacity:.8}
+.hero.swh{padding:0;display:block}
+.hero .sl.next{background:none;padding:22px;display:grid;gap:12px;align-content:start}
+</style>
 <nav class="tab" aria-label="Sections">
   <button id="nHome" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
   <button id="nFood"><svg viewBox="0 0 24 24"><path d="M7 2v20M4 2v6a3 3 0 0 0 6 0V2M17 2c-2 0-3 3-3 7s1 5 3 5v8"/></svg>Food</button>
@@ -282,19 +293,21 @@ function home(){
  const rec=[...S.sessions].reverse().filter(s=>filt==='all'||s.type===filt).slice(0,4);
  const icc={push:'lime',pull:'mint',legs:'pink'};
  app.innerHTML=`
- ${S.active?`<div class="card next hero"><span class="k2">Workout in progress</span><h2>${D[S.active.type].name}</h2><div class="row"><button class="pri" style="flex:2" data-go="resume">Carry on</button>${cancel}</div></div>`:
- `<div class="card next hero"><span class="k2">${S.sessions.some(x=>x.date===t)?'Done today ✓ · fancy another?':done.length>=3?'All three done · bonus session?':'Workout now'}</span><h2>${D[nt].name}</h2><span class="mut sm" style="margin-top:-6px">${D[nt].sub} · about 45 min with warm-up</span>
+ <div class="card hero swh"><div class="swipe" data-dots="hd"> ${S.active?`<div class="sl next"><span class="k2">Workout in progress</span><h2>${D[S.active.type].name}</h2><div class="row"><button class="pri" style="flex:2" data-go="resume">Carry on</button>${cancel}</div></div>`:
+ `<div class="sl next"><span class="k2">${S.sessions.some(x=>x.date===t)?'Done today ✓ · fancy another?':done.length>=3?'All three done · bonus session?':'Workout now'}</span><h2>${D[nt].name}</h2><span class="mut sm" style="margin-top:-6px">${D[nt].sub} · about 45 min with warm-up</span>
  <div class="row"><button class="pri" style="flex:2" data-start="${nt}">Start ${D[nt].name}</button><button class="sec" style="flex:1" data-start="${nt}" data-quick="1">Quick 20</button></div>
- <div class="row sm" style="flex-wrap:wrap"><span class="mut">Or:</span>${ORDER.filter(k=>k!==nt).map(k=>`<button class="ghost" style="min-height:40px" data-start="${k}">${done.includes(k)?'✓ ':''}${D[k].name}</button>`).join('')}</div></div>`}
+ <div class="row sm" style="flex-wrap:wrap"><span class="mut">Or:</span>${ORDER.filter(k=>k!==nt).map(k=>`<button class="ghost" style="min-height:40px" data-start="${k}">${done.includes(k)?'✓ ':''}${D[k].name}</button>`).join('')}</div></div>`}<div class="sl next"><span class="k2">Pilates this week</span><h2>${ckDone(0)?pilW(0)+' of 2':'Saturday'}</h2><span class="mut sm" style="margin-top:-6px">${ckDone(0)?(pilW(0)>=2?'Target hit ✓':'Target is 2 classes a week'):'Counted at your Saturday check-in'}</span>
+ <div class="row"><button class="pri" style="flex:1" data-go="meas">${ckDone(0)?'Edit check-in':'Open check-in'}</button></div></div></div><div class="dots" id="hd"><i class="on"></i><i></i></div></div>
  <section class="bento">
   <button class="tile c lime span2" data-focus="fSteps"><span class="k">Steps <span>${S.stepSrc[sel]==='oura'?'Oura':'›'}</span></span><span class="orb" style="--sc:${(.55+.75*pct).toFixed(2)}"></span><span><span class="v">${fmtK(st)}</span><br><span class="s">of ${fmtK(G.steps)} ${sel===t?'today':nice(sel)}</span></span></button>
   <button class="tile" data-focus="fW"><span class="k">Weight <span>›</span></span><span><span class="v">${d.w??'–'}<small> kg</small></span><br><span class="s">${w7?'7-day avg '+w7.toFixed(1):'Weigh in each morning'}</span></span></button>
   <div class="tile c mint span2"><span class="k">Weekly goal</span><span><span class="v">${Math.min(week(0).length,3)}/3</span><br><span class="s">workouts this week</span></span>
    <span><span class="mini">${wk.map(k=>`<i class="${steps(k)>=G.steps?'hit':''}" style="height:${Math.max(6,steps(k)/wmx*100)}%"></i>`).join('')}</span><span class="days">${'MTWTFSS'.split('').map(x=>`<span>${x}</span>`).join('')}</span><span class="s">Steps: dark bars hit goal</span></span></div>
-  <button class="tile" data-go="food"><span class="k">Calories <span>›</span></span><span><span class="v">${kc(sel)?kc(sel).toLocaleString():'–'}<small> kcal</small></span><br><span class="s">target ${G.kcal.toLocaleString()}</span></span></button>
-  <button class="tile c pink" data-go="food"><span class="k">Protein <span>›</span></span><span><span class="v">${pr(sel)||'–'}<small> g</small></span><br><span class="s">target ${G.p} g</span></span></button>
-  <button class="tile c sky" data-go="meas"><span class="k">Pilates <span>›</span></span><span><span class="v">${ckDone(0)?pilW(0)+'/2':'Sat'}</span><br><span class="s">${ckDone(0)?'this week':'asked at check-in'}</span></span></button>
-  <button class="tile wide" data-go="food"><span class="k">Fibre <span>›</span></span><span class="row sb" style="width:100%;align-items:end"><span class="v">${fbr(sel)||'–'}<small> g</small></span><span class="s">target ${G.fib} g</span></span><span class="mtr" style="height:10px;display:block"><i class="${fbr(sel)>=G.fib?'full':''}" style="width:${Math.min(100,fbr(sel)/G.fib*100)}%"></i></span></button>
+  <div class="tile sw"><div class="swipe" data-dots="cd">
+   <button class="sl" data-go="food"><span class="k">Calories <span>›</span></span><span><span class="v">${kc(sel)?kc(sel).toLocaleString():'–'}<small> kcal</small></span><br><span class="s">target ${G.kcal.toLocaleString()}</span></span></button>
+   <button class="sl" data-go="food"><span class="k">Protein <span>›</span></span><span><span class="v">${pr(sel)||'–'}<small> g</small></span><br><span class="s">target ${G.p} g</span></span></button>
+   <button class="sl" data-go="food"><span class="k">Fibre <span>›</span></span><span><span class="v">${fbr(sel)||'–'}<small> g</small></span><br><span class="s">target ${G.fib} g</span></span></button>
+  </div><div class="dots" id="cd"><i class="on"></i><i></i><i></i></div></div>
  </section>
 
  ${showCk?`<div class="card sat row sb"><div><h3>${dw===6?'Weekly check-in':co?"Missed last week's check-in?":"Missed Saturday's check-in?"}</h3><span class="mut sm">${ckDone(co)?'Done for this week. Nice.':(co?'Pilates last week':'Pilates this week')+', then measurements.'}</span></div><button data-go="meas">${ckDone(co)?'Edit':'Start'}</button></div>`:''}
@@ -648,6 +661,7 @@ $('nFood').onclick=()=>{view='food';armed=null;render();scrollTo(0,0)};
 $('nProg').onclick=()=>{view='prog';armed=null;render();scrollTo(0,0)};
 $('nHist').onclick=()=>{view='hist';armed=null;render();scrollTo(0,0)};
 
+app.addEventListener('scroll',ev=>{const w=ev.target;if(!w.classList||!w.classList.contains('swipe'))return;const i=Math.round(w.scrollLeft/w.clientWidth),d=$(w.dataset.dots);if(d)[...d.children].forEach((x,j)=>x.classList.toggle('on',j===i))},true);
 app.addEventListener('input',ev=>{const x=ev.target;
  if(x.id==='gQ'){fAdd.gq=x.value;lastList=gMatch(x.value);$('flist').innerHTML=listHtml(lastList);return}
  if(x.id==='cfO'){fAdd.cf.ovr=x.value;const t=document.querySelector('.tile.lime .v');if(t)t.textContent=+x.value>0?Math.round(+x.value):cfCalc(fAdd.cf).kcal;return}
