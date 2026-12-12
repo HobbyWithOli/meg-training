@@ -4,22 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Meg's training</title>
-<meta name="claude:search" content="A phone-friendly home fitness tracker: three indoor workouts a week (push, pull, legs) with warm-up stretches, set and weight logging, progressions and a rest timer. Also logs daily steps, weight, calories and protein, plus a Sunday check-in for pilates classes and body measurements, with charts for consistency and progress. Berry and blush colours with large tap targets, like a simple strength-training and habit log app.">
+<meta name="claude:search" content="A phone-friendly home fitness tracker: three indoor workouts a week (push, pull, legs) with warm-up stretches, set and weight logging, progressions and a rest timer. Also logs daily steps, weight, calories and protein, plus a Sunday check-in for pilates classes and body measurements, with charts for consistency and progress. Bento-style tiles in lime, mint, sky blue and pink with a floating tab bar, like a simple strength-training and habit log app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbf6f7,#130e11);--card:light-dark(#fff,#1d161a);--ink:light-dark(#1d1418,#f4ecef);--mut:light-dark(#6d5a62,#b7a3ab);--b:light-dark(#8c1d40,#e0577f);--onb:light-dark(#fff,#1a0b11);--bl:light-dark(#f6e1e7,#2b1b21);--ac:light-dark(#d9532e,#ff8a65);--ok:light-dark(#2f7d4f,#6fcf97);--ln:light-dark(#ead6dc,#3a2a31)}
+:root{color-scheme:light dark;--bg:light-dark(#eef0eb,#0e0f0d);--card:light-dark(#fff,#1b1c19);--ink:light-dark(#121310,#f1f2ec);--mut:light-dark(#6b6e66,#a3a69c);--b:light-dark(#121310,#c8f43c);--onb:light-dark(#fff,#121310);--bl:light-dark(#eef0ea,#272924);--ac:light-dark(#e0529b,#f7a9d2);--ok:light-dark(#1d7f45,#c8f43c);--ln:light-dark(#e2e4dd,#30322d);--lime:#c8f43c;--mint:#bdefd8;--sky:#62b6ec;--pink:#f9cbe4;--blk:#121310}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
-h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:130px}
+h1,h2,h3{font-family:'Inter Tight',Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:0 16px;font-weight:600}
-input,select,textarea{font-size:16px;min-height:44px;border:1.5px solid var(--ln);border-radius:10px;background:var(--card);padding:0 10px;width:100%}
-:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+button{cursor:pointer;min-height:44px;border-radius:999px;border:0;padding:0 18px;font-weight:600}
+input,select,textarea{font-size:16px;min-height:46px;border:1.5px solid transparent;border-radius:14px;background:var(--bl);padding:0 12px;width:100%}
+input:focus,select:focus{border-color:var(--sky);outline:0}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 .wrap{max-width:640px;margin:0 auto;padding:0 16px}
-.pri{background:var(--b);color:var(--onb)}.sec{background:var(--bl);color:var(--ink)}.ghost{background:none;color:var(--mut);border:1.5px solid var(--ln)}
-.card{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:16px;margin:14px 0}
+.pri{background:var(--b);color:var(--onb)}.sec{background:var(--lime);color:var(--blk)}.ghost{background:none;color:var(--ink);border:1.5px solid var(--ln)}
+.card{background:var(--card);border-radius:24px;padding:18px;margin:12px 0}
 .mut{color:var(--mut)}.sm{font-size:14px}.row{display:flex;gap:8px;align-items:center}.sb{justify-content:space-between;flex-wrap:wrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -27,81 +28,101 @@ input,select,textarea{font-size:16px;min-height:44px;border:1.5px solid var(--ln
 <body>
 
 <style>
-header{background:var(--b);color:var(--onb);padding:22px 0 24px}
-header h1{font-size:clamp(32px,9vw,48px);font-weight:800}
-.pips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:18px}
-.pip{border:2px solid currentColor;border-radius:12px;padding:8px 2px;text-align:center;font-weight:700;font-size:13px;opacity:.75}
-.pip.on{background:var(--onb);color:var(--b);opacity:1}
-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
-nav button{background:transparent;color:var(--onb);border:2px solid currentColor;padding:0 6px}
-nav button.on{background:var(--onb);color:var(--b)}
+.top{padding-top:22px}
+.top h1{font-size:clamp(32px,9vw,40px)}
+.av{width:48px;height:48px;border-radius:50%;background:var(--lime);color:var(--blk);display:grid;place-items:center;font:700 20px 'Inter Tight',sans-serif;flex:none}
+.pips{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
+.pip{border:1.5px solid var(--ln);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;color:var(--mut)}
+.pip.on{background:var(--lime);color:var(--blk);border-color:transparent}
+#streak{margin-top:8px}
 </style>
-<header>
-  <div class="wrap">
-    <div class="row sb" style="align-items:end"><h1>Meg's training</h1><div id="streak" class="sm"></div></div>
-    <div class="pips" id="pips"></div>
-    <nav><button id="nHome" class="on">Today</button><button id="nProg">Progress</button><button id="nHist">History</button></nav>
-  </div>
+<header class="wrap top">
+  <div class="row sb" style="flex-wrap:nowrap"><div><h1>Hi, Meg</h1><div class="mut sm" id="dt"></div></div><div class="av" aria-hidden="true">M</div></div>
+  <div class="pips" id="pips"></div>
+  <div id="streak" class="sm mut"></div>
 </header>
 
 <style>
-.next{display:grid;gap:12px}
-.next h2{font-size:34px;color:var(--b)}
-.wk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.wk button{display:block;text-align:start;padding:14px;min-height:96px;background:var(--card);border:1.5px solid var(--ln);color:var(--ink)}
-.wk b{display:block;font-family:Archivo;font-size:20px;color:var(--b)}
-.wk span{font-size:13px;color:var(--mut);font-weight:400}
-.wk .dn{border-color:var(--ok)}
+.bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.tile{border-radius:22px;padding:14px;background:var(--card);color:var(--ink);text-align:start;min-height:112px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;position:relative;overflow:hidden;font-weight:400}
+.tile.c{color:var(--blk)}.lime{background:var(--lime)}.mint{background:var(--mint)}.pink{background:var(--pink)}.sky{background:var(--sky)}
+.tile .k{font-size:14px;font-weight:600;display:flex;justify-content:space-between;width:100%;position:relative}
+.tile .v{font:600 30px/1 'Inter Tight',sans-serif;position:relative}.tile .v small{font-size:15px;font-weight:500}
+.tile .s{font-size:13px;opacity:.72;position:relative}
+.span2{grid-row:span 2}
+.orb{position:absolute;width:150px;height:150px;left:50%;bottom:-40px;border-radius:50%;background:radial-gradient(circle,#62b6ec 0 18%,#f9a8d4 42%,rgba(249,203,228,0) 70%);filter:blur(4px);transform:translateX(-50%) scale(var(--sc,1))}
+.mini{display:flex;gap:4px;align-items:end;height:56px}.mini i{flex:1;background:var(--blk);border-radius:99px;min-height:5px;opacity:.22}.mini i.hit{opacity:.9}
+.days{display:flex;gap:4px;font-size:11px;font-weight:600;opacity:.6}.days span{flex:1;text-align:center}
+.next{background:var(--sky);color:var(--blk);display:grid;gap:12px}
+.next h2{font-size:38px}.next .mut{color:rgba(18,19,16,.68)}
+.next .ghost{color:var(--blk);border-color:rgba(18,19,16,.3)}
+.next .pri{background:var(--blk);color:#fff}.next .sec{background:#fff}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .grid2 label{font-size:13px;color:var(--mut);font-weight:600}
-.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.seg input{position:absolute;opacity:0;width:1px;min-height:0}.seg span{display:grid;place-items:center;min-height:52px;border-radius:12px;background:var(--bl);font-family:Archivo;font-size:22px;cursor:pointer}.seg input:checked+span{background:var(--b);color:var(--onb)}.seg input:focus-visible+span{outline:3px solid var(--ac)}
-.sat{background:var(--ac);color:#fff;border:0}.sat .mut{color:#fff;opacity:.9}.sat button{background:#fff;color:var(--ac)}
+.sat{background:var(--pink);color:var(--blk)}.sat .mut{color:rgba(18,19,16,.68)}.sat button{background:var(--blk);color:#fff}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.chip{min-height:40px;border:1.5px solid var(--ln);background:none;color:var(--ink);padding:0 16px;font-weight:500}
+.chip.on{background:var(--b);color:var(--onb);border-color:transparent}
+.ra{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln)}.ra:last-child{border:0}
+.ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:700 16px 'Inter Tight';color:var(--blk)}
+.lnk{background:none;padding:0;min-height:0;color:var(--ink);text-decoration:underline;font-weight:500;font-size:14px}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
-.stat b{display:block;font-family:Archivo;font-size:26px;color:var(--b)}.stat span{font-size:13px;color:var(--mut)}
+.stat b{display:block;font:600 26px 'Inter Tight',sans-serif}.stat span{font-size:13px;color:var(--mut)}
+details summary{cursor:pointer;font:600 18px 'Inter Tight',sans-serif;min-height:28px}
 .notes li{margin-bottom:6px}
 </style>
 <main class="wrap" id="app"></main>
 
 <style>
-#rest{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--bg);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:none;z-index:9}
-#rest .wrap{display:flex;align-items:center;gap:10px;padding:0}
-#rest b{font-family:Archivo;font-size:28px;flex:1}
-#rest button{background:var(--bg);color:var(--ink)}
-#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ok);color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;display:none;z-index:10;max-width:90vw}
+nav.tab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:4px;background:var(--card);padding:6px;border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.14);z-index:8}
+nav.tab button{display:flex;align-items:center;gap:6px;background:none;color:var(--ink);padding:0 14px;font-weight:500}
+nav.tab button.on{background:var(--b);color:var(--onb)}
+nav.tab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#rest{position:fixed;left:16px;right:16px;max-width:608px;margin:0 auto;bottom:calc(80px + env(safe-area-inset-bottom));background:var(--blk);color:#fff;padding:8px 8px 8px 18px;border-radius:999px;display:none;z-index:9}
+#rest .wrap{display:flex;align-items:center;gap:8px;padding:0}
+#rest b{font:600 26px 'Inter Tight',sans-serif;flex:1}
+#rest button{background:var(--lime);color:var(--blk)}
+#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--b);color:var(--onb);padding:10px 18px;border-radius:999px;font-weight:600;display:none;z-index:10;max-width:90vw}
 .ex h3{font-size:20px}
-.tgt{font-weight:600;color:var(--b)}
-.lvl{background:var(--ac);color:#fff;border-radius:8px;padding:4px 8px;font-size:13px;font-weight:600;display:inline-block;margin-top:8px}
+.tgt{font-weight:600}
+.lvl{background:var(--pink);color:var(--blk);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600;display:inline-block;margin-top:8px}
 .set{display:grid;grid-template-columns:3.2em minmax(0,1fr) minmax(0,1fr) 52px;gap:8px;align-items:center;margin-top:8px}
 .set.nokg{grid-template-columns:3.2em minmax(0,1fr) 52px}
-.tick{padding:0;background:var(--bl);color:var(--mut);font-size:22px}
-.tick.on{background:var(--ok);color:#fff}
+.tick{padding:0;background:var(--bl);color:var(--mut);font-size:22px;border-radius:16px}
+.tick.on{background:var(--lime);color:var(--blk)}
 .lab{font-size:13px;color:var(--mut)}
 .whead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap}
-.whead h2{font-size:32px;color:var(--b)}
-.warm{background:var(--bl);border:0}
-.warm .tick{background:var(--card)}.warm .tick.on{background:var(--ok)}
-.st{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln)}
+.whead h2{font-size:34px}
+.warm{background:var(--mint);color:var(--blk)}.warm .mut{color:rgba(18,19,16,.62)}
+.warm .tick{background:rgba(255,255,255,.75)}.warm .tick.on{background:var(--lime)}
+.st{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(18,19,16,.1)}
 .st:last-child{border:0}.st b{display:block}
 .h{border-bottom:1px solid var(--ln);padding:12px 0}.h:last-child{border:0}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.seg input{position:absolute;opacity:0;width:1px;min-height:0}.seg span{display:grid;place-items:center;min-height:56px;border-radius:18px;background:var(--bl);font:600 22px 'Inter Tight';cursor:pointer}.seg input:checked+span{background:var(--lime);color:var(--blk)}.seg input:focus-visible+span{outline:3px solid var(--sky)}
 </style>
 
 <style>
 .ch{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;margin-top:10px}
 .yl{display:flex;flex-direction:column;justify-content:space-between;font-size:13px;color:var(--mut);text-align:end}
-.ch svg{width:100%;height:150px;display:block;background:var(--bg);border-radius:8px}
+.ch svg{width:100%;height:150px;display:block;background:var(--bl);border-radius:14px}
 .xl{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);grid-column:2}
-.bars{position:relative;display:flex;gap:2px;align-items:end;height:120px;margin-top:10px;background:var(--bg);border-radius:8px;padding:0 2px}
-.bars i{flex:1;background:var(--ln);border-radius:3px 3px 0 0;min-height:2px}
-.bars i.hit{background:var(--b)}
+.bars{position:relative;display:flex;gap:3px;align-items:end;height:130px;margin-top:10px;padding:0 2px}
+.bars i{flex:1;background:var(--ln);border-radius:99px;min-height:4px}
+.bars i.hit{background:var(--sky)}
 .gl{position:absolute;left:0;right:0;border-top:2px dashed var(--ac)}
-.big{font-family:Archivo;font-size:40px;color:var(--b);line-height:1}
+.big{font:600 42px/1 'Inter Tight',sans-serif}
 .wkrow{display:grid;grid-template-columns:4.2em repeat(3,minmax(0,1fr));gap:8px;align-items:center;font-size:13px;margin-top:8px}
-.mtr{height:14px;background:var(--bg);border-radius:7px;overflow:hidden}.mtr i{display:block;height:100%;background:var(--b)}.mtr i.full{background:var(--ok)}
+.mtr{height:14px;background:var(--bl);border-radius:7px;overflow:hidden}.mtr i{display:block;height:100%;background:var(--sky);border-radius:7px}.mtr i.full{background:var(--lime)}
 .leg{display:grid;grid-template-columns:4.2em repeat(3,minmax(0,1fr));gap:8px;font-size:13px;color:var(--mut);font-weight:600}
 .mrow{display:grid;grid-template-columns:6em minmax(0,1fr) 5.5em;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln);font-size:14px}
 .mrow:last-child{border:0}.mrow svg{width:100%;height:32px}
 .dn2{color:var(--ok);font-weight:700}.up2{color:var(--ac);font-weight:700}
 </style>
+<nav class="tab" aria-label="Sections">
+  <button id="nHome" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button id="nProg"><svg viewBox="0 0 24 24"><path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8L12 22l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/><path d="M3 12h4l2-3 3 6 2-3h7"/></svg>Progress</button>
+  <button id="nHist"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>History</button>
+</nav>
 <div id="rest"><div class="wrap"><span class="sm">Rest</span><b id="rt">1:30</b><button id="rAdd">+15s</button><button id="rSkip">Skip</button></div></div>
 <div id="toast"></div>
 
@@ -196,41 +217,58 @@ function spark(vals){const v=vals.filter(x=>x!=null);if(v.length<2)return '';con
 
 function header(){
  const done=week(0).map(s=>s.type),pw=pilW(0);
- $('pips').innerHTML=ORDER.map(t=>`<div class="pip ${done.includes(t)?'on':''}">${D[t].name}</div>`).join('')+[1,2].map(i=>`<div class="pip ${pw>=i?'on':''}">Pilates</div>`).join('');
- const n=streak();$('streak').textContent=`${week(0).length}/3 workouts · ${pw}/2 pilates`+(n?` · ${n}-week streak`:'');
+ $('dt').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+ $('pips').innerHTML=ORDER.map(t=>`<span class="pip ${done.includes(t)?'on':''}">${done.includes(t)?'✓ ':''}${D[t].name}</span>`).join('')+[1,2].map(i=>`<span class="pip ${pw>=i?'on':''}">Pilates</span>`).join('');
+ const n=streak();$('streak').textContent=`${week(0).length}/3 workouts · ${ckDone(0)?pw+'/2 pilates':'pilates at Sunday check-in'}`+(n?` · ${n}-week streak`:'');
  $('nHome').classList.toggle('on',view==='home'||view==='work'||view==='meas');$('nProg').classList.toggle('on',view==='prog');$('nHist').classList.toggle('on',view==='hist');
 }
 
+let filt='all';
 function home(){
  const nt=nextType(),done=week(0).map(s=>s.type),t=today(),d=day(sel),co=ckOff(),showCk=new Date().getDay()===0||co===1;
- const wk=range(0).filter(k=>k<=t),stepHit=wk.filter(k=>steps(k)>=G.steps).length,pHit=wk.filter(k=>+day(k).p>=G.p).length;
- const avgK=avgOf(wk.map(k=>+day(k).kcal).filter(Boolean)),avgW=avgOf(wk.map(k=>+day(k).w).filter(Boolean));
- const cancel=`<button class="ghost" style="flex:1" data-go="discard">${armed==='discard'?'Tap again to cancel':'Cancel workout'}</button>`;
+ const wk=range(0),st=steps(sel),pct=Math.min(1,st/G.steps);
+ const w7=avgOf(lastN(7).map(k=>+day(k).w).filter(Boolean));
+ const wmx=Math.max(G.steps,...wk.map(steps))||1;
+ const fmtK=v=>v>=1000?(v/1000).toFixed(1).replace(/\.0$/,'')+'k':String(v);
+ const cancel=`<button class="ghost" style="flex:1" data-go="discard">${armed==='discard'?'Tap again to cancel':'Cancel'}</button>`;
+ const rec=[...S.sessions].reverse().filter(s=>filt==='all'||s.type===filt).slice(0,4);
+ const icc={push:'lime',pull:'mint',legs:'pink'};
  app.innerHTML=`
+ <section class="bento">
+  <button class="tile c lime span2" data-focus="fSteps"><span class="k">Steps <span>›</span></span><span class="orb" style="--sc:${(.55+.75*pct).toFixed(2)}"></span><span><span class="v">${fmtK(st)}</span><br><span class="s">of ${fmtK(G.steps)} ${sel===t?'today':nice(sel)}</span></span></button>
+  <button class="tile" data-focus="fW"><span class="k">Weight <span>›</span></span><span><span class="v">${d.w??'–'}<small> kg</small></span><br><span class="s">${w7?'7-day avg '+w7.toFixed(1):'Weigh in each morning'}</span></span></button>
+  <div class="tile c mint span2"><span class="k">Weekly goal</span><span><span class="v">${Math.min(week(0).length,3)}/3</span><br><span class="s">workouts this week</span></span>
+   <span><span class="mini">${wk.map(k=>`<i class="${steps(k)>=G.steps?'hit':''}" style="height:${Math.max(6,steps(k)/wmx*100)}%"></i>`).join('')}</span><span class="days">${'MTWTFSS'.split('').map(x=>`<span>${x}</span>`).join('')}</span><span class="s">Steps: dark bars hit goal</span></span></div>
+  <button class="tile" data-focus="fK"><span class="k">Calories <span>›</span></span><span><span class="v">${d.kcal?(+d.kcal).toLocaleString():'–'}<small> kcal</small></span><br><span class="s">target ${G.kcal.toLocaleString()}</span></span></button>
+  <button class="tile c pink" data-focus="fP"><span class="k">Protein <span>›</span></span><span><span class="v">${d.p??'–'}<small> g</small></span><br><span class="s">target ${G.p} g</span></span></button>
+  <button class="tile c sky" data-go="meas"><span class="k">Pilates <span>›</span></span><span><span class="v">${ckDone(0)?pilW(0)+'/2':'Sun'}</span><br><span class="s">${ckDone(0)?'this week':'asked at check-in'}</span></span></button>
+ </section>
+
+ ${showCk?`<div class="card sat row sb"><div><h3>${co?"Missed Sunday's check-in?":'Weekly check-in'}</h3><span class="mut sm">${ckDone(co)?'Done for this week. Nice.':(co?'Pilates last week':'Pilates this week')+', then measurements.'}</span></div><button data-go="meas">${ckDone(co)?'Edit':'Start'}</button></div>`:''}
+
  ${S.active?`<div class="card next"><span class="mut">Workout in progress</span><h2>${D[S.active.type].name}</h2><div class="row"><button class="pri" style="flex:2" data-go="resume">Carry on</button>${cancel}</div></div>`:
- `<div class="card next"><span class="mut">${done.length>=3?'Workouts done this week. Bonus session?':'Next workout'}</span><h2>${D[nt].name}</h2><span class="mut">${D[nt].sub} · about 45 min with warm-up</span>
- <div class="row"><button class="pri" style="flex:2" data-start="${nt}">Start ${D[nt].name}</button><button class="sec" style="flex:1" data-start="${nt}" data-quick="1">Quick 20</button></div></div>`}
- ${showCk?`<div class="card sat row sb"><div><h3>${co?"Missed Sunday's check-in?":'Weekly check-in'}</h3><span class="mut sm">${ckDone(co)?'Done for this week. Nice.':(co?'Pilates last week':'Pilates this week')+', then measurements.'}</span></div><button data-go="meas">${ckDone(co)?'Edit':'Start check-in'}</button></div>`:''}
- <div class="card"><div class="row sb"><button class="ghost" data-go="prev" aria-label="Previous day">‹</button><h3>${sel===t?'Today':nice(sel)}</h3><button class="ghost" data-go="nextd" aria-label="Next day" ${sel>=t?'disabled style="opacity:.3"':''}>›</button></div>
+ `<div class="card next"><span class="mut">${done.length>=3?'All three done. Bonus session?':'Next workout'}</span><h2>${D[nt].name}</h2><span class="mut sm" style="margin-top:-6px">${D[nt].sub} · about 45 min with warm-up</span>
+ <div class="row"><button class="pri" style="flex:2" data-start="${nt}">Start ${D[nt].name}</button><button class="sec" style="flex:1" data-start="${nt}" data-quick="1">Quick 20</button></div>
+ <div class="row sm" style="flex-wrap:wrap"><span class="mut">Or:</span>${ORDER.filter(k=>k!==nt).map(k=>`<button class="ghost" style="min-height:40px" data-start="${k}">${done.includes(k)?'✓ ':''}${D[k].name}</button>`).join('')}</div></div>`}
+
+ <div class="card"><div class="row sb"><button class="ghost" data-go="prev" aria-label="Previous day" style="padding:0 16px">‹</button><h3>${sel===t?'Log today':nice(sel)}</h3><button class="ghost" data-go="nextd" aria-label="Next day" style="padding:0 16px" ${sel>=t?'disabled style="opacity:.3"':''}>›</button></div>
  <div class="grid2">
-  <div><label for="fSteps">Steps · goal ${G.steps.toLocaleString()}</label><input id="fSteps" data-d="steps" type="number" inputmode="numeric" min="0" value="${esc(S.steps[sel]??'')}"></div>
+  <div><label for="fSteps">Steps</label><input id="fSteps" data-d="steps" type="number" inputmode="numeric" min="0" value="${esc(S.steps[sel]??'')}"></div>
   <div><label for="fW">Weight (kg)</label><input id="fW" data-d="w" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(d.w??'')}"></div>
-  <div><label for="fK">Calories · target ${G.kcal}</label><input id="fK" data-d="kcal" type="number" inputmode="numeric" min="0" value="${esc(d.kcal??'')}"></div>
-  <div><label for="fP">Protein (g) · target ${G.p}</label><input id="fP" data-d="p" type="number" inputmode="numeric" min="0" value="${esc(d.p??'')}"></div>
- </div>
- <p class="sm mut" style="margin:8px 0 0">Saves as you type. Use the arrows to fill in an earlier day.</p></div>
- <div class="wk">${ORDER.map(k=>`<button class="${done.includes(k)?'dn':''}" data-start="${k}"><b>${done.includes(k)?'✓ ':''}${D[k].name}</b><span>${D[k].sub}</span></button>`).join('')}</div>
- <div class="card"><h3>This week so far</h3><div class="stats">
-  <div class="stat"><b>${week(0).length}/3</b><span>workouts</span></div><div class="stat"><b>${ckDone(0)?pilW(0)+'/2':'Sun'}</b><span>pilates${ckDone(0)?'':' (asked at check-in)'}</span></div>
-  <div class="stat"><b>${stepHit}/${wk.length}</b><span>days at ${G.steps/1000}k steps</span></div><div class="stat"><b>${pHit}/${wk.length}</b><span>days at ${G.p}g protein</span></div>
-  <div class="stat"><b>${avgK?Math.round(avgK).toLocaleString():'–'}</b><span>average calories</span></div><div class="stat"><b>${avgW?avgW.toFixed(1):'–'}</b><span>average weight (kg)</span></div>
- </div></div>
- <div class="card notes"><h3>How the week works</h3><ul class="sm">
- <li>Three workouts and two pilates classes, any days. Pilates gets counted at the Sunday check-in. A good fit: Push Mon, Pull Wed, Legs Fri or Sat. Keep Legs away from the day before ballet.</li>
+  <div><label for="fK">Calories</label><input id="fK" data-d="kcal" type="number" inputmode="numeric" min="0" value="${esc(d.kcal??'')}"></div>
+  <div><label for="fP">Protein (g)</label><input id="fP" data-d="p" type="number" inputmode="numeric" min="0" value="${esc(d.p??'')}"></div>
+ </div><p class="sm mut" style="margin:8px 0 0">Saves as you type. Arrows to fill in an earlier day.</p></div>
+
+ <div class="card"><div class="row sb"><h3>Recent workouts</h3><button class="lnk" data-go="hist">See all</button></div>
+ <div class="chips">${[['all','All'],...ORDER.map(k=>[k,D[k].name])].map(([k,n])=>`<button class="chip ${filt===k?'on':''}" data-filt="${k}">${n}</button>`).join('')}</div>
+ ${rec.length?rec.map(s=>`<div class="ra"><span class="ic ${icc[s.type]}">${D[s.type].name[0]}</span><div><b>${D[s.type].name}${s.quick?' · quick':''}</b><div class="sm mut">${nice(s.date)}</div></div><span class="sm mut">${s.ex.reduce((a,e)=>a+e.sets.length,0)} sets${s.mins?' · '+s.mins+' min':''}</span></div>`).join(''):'<p class="mut sm">Nothing here yet. Start a workout above.</p>'}</div>
+
+ <details class="card notes"><summary>How the week works</summary><ul class="sm">
+ <li>Three workouts and two pilates classes, any days. A good fit: Push Mon, Pull Wed, Legs Fri or Sat. Keep Legs away from the day before ballet. Pilates gets counted at the Sunday check-in.</li>
  <li>Every workout starts with a five-minute warm-up of stretches and mobility moves.</li>
  <li>Finish most sets with 1–2 reps still in the tank. With 15k steps a day, that's what keeps it repeatable every week.</li>
  <li>When every set reaches the top of the rep range, add weight or move up a level. The app flags it for you.</li>
- <li>Weigh in each morning after the loo, before eating. Day to day it jumps around, so watch the 7-day average line in Progress.</li></ul></div>`;
+ <li>Weigh in each morning after the loo, before eating. Day to day it jumps around, so watch the 7-day average in Progress.</li></ul></details>`;
 }
 
 function start(t,q){
@@ -280,9 +318,9 @@ function prog(){
  <div class="card"><div class="row sb"><h3>Weight</h3><span class="sm mut">goal ${G.w} kg</span></div>
  <div class="row sb" style="margin-top:10px;align-items:end"><div class="big">${latA?latA.toFixed(1):'–'}<span class="sm mut"> kg, 7-day avg</span></div>
  <div class="sm" style="text-align:end">${latA&&firstW?`<span class="${latA<=firstW?'dn2':'up2'}">${(latA-firstW>0?'+':'')+(latA-firstW).toFixed(1)} kg</span> since first weigh-in<br>`:''}${latA?`${Math.max(0,latA-G.w).toFixed(1)} kg to goal`:''}</div></div>
- ${line([w,avg],{goal:G.w,labels:[short(ks[0]),'today']})}<p class="sm mut" style="margin:6px 0 0">Pale line: daily weigh-ins. Dark line: 7-day average. Dashed: goal.</p></div>
+ ${line([w,avg],{goal:G.w,labels:[short(ks[0]),'today']})}<p class="sm mut" style="margin:6px 0 0">Faint line: daily weigh-ins. Bold line: 7-day average. Dashed: goal.</p></div>
 
- <div class="card"><h3>Consistency</h3><p class="sm mut" style="margin:4px 0 8px">Last 8 weeks. Green means that target was hit.</p>
+ <div class="card"><h3>Consistency</h3><p class="sm mut" style="margin:4px 0 8px">Last 8 weeks. Lime means that target was hit.</p>
  <div class="leg"><span></span><span>Workouts /3</span><span>Pilates /2</span><span>Step days /7</span></div>
  ${[7,6,5,4,3,2,1,0].map(o=>{const r=range(o);return `<div class="wkrow"><span class="mut">${o?short(r[0]):'This wk'}</span>${m(week(o).length,3)}${m(pilW(o),2)}${m(r.filter(k=>steps(k)>=G.steps).length,7)}</div>`}).join('')}
  <div class="stats" style="margin-top:14px"><div class="stat"><b>${streak()}</b><span>full weeks in a row</span></div><div class="stat"><b>${S.sessions.length}</b><span>workouts logged</span></div></div></div>
@@ -294,7 +332,7 @@ function prog(){
  ${bars(s14.map(k=>+day(k).kcal||0),G.kcal,v=>v<=G.kcal+100,[short(s14[0]),'today'])}
  <div class="row sb" style="margin-top:14px"><h3>Protein</h3><span class="sm mut">14 days · target ${G.p}g</span></div>
  ${bars(s14.map(k=>+day(k).p||0),G.p,v=>v>=G.p,[short(s14[0]),'today'])}
- <p class="sm mut" style="margin:6px 0 0">Dark bars are on target: calories no more than 100 over, protein at or over. Dashed line: target.</p></div>
+ <p class="sm mut" style="margin:6px 0 0">Blue bars are on target: calories no more than 100 over, protein at or over. Dashed line: target.</p></div>
 
  <div class="card"><div class="row sb"><h3>Measurements</h3><button class="sec" data-go="meas">Check in</button></div>
  ${mk.length?`<p class="sm mut" style="margin:6px 0">Since ${short(mk[0])}, in cm</p>${MEAS.map(([k,n])=>{const f=firstM(k),l=lastM(k);if(f==null)return '';const c=l-f;
@@ -344,6 +382,9 @@ app.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target;
 app.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b||b.form)return;const g=b.dataset.go;
  if(b.dataset.start){start(b.dataset.start,b.dataset.quick);return}
+ if(b.dataset.filt){filt=b.dataset.filt;render();return}
+ if(b.dataset.focus){const i=$(b.dataset.focus);i.scrollIntoView({block:'center',behavior:'smooth'});i.focus({preventScroll:true});return}
+ if(g==='hist'){$('nHist').click();return}
  if(b.dataset.warm){const A=S.active,i=+b.dataset.warm;A.warm=(A.warm||[]).includes(i)?A.warm.filter(x=>x!==i):[...(A.warm||[]),i];save();render();return}
  if(b.dataset.tick){const[ei,si]=b.dataset.tick.split('.').map(Number),e=S.active.ex[ei],s=e.sets[si],d=exDef(e.id);
   s.done=!s.done;if(s.done&&!s.reps){const l=lastFor(e.id);s.reps=String(l?.sets[si]?.reps??d.r[0])}
