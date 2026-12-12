@@ -13,6 +13,12 @@ const TOKEN = 'https://api.ouraring.com/oauth/token';
 const API = 'https://api.ouraring.com/v2/usercollection/daily_activity';
 const okKey = k => typeof k === 'string' && /^[a-z0-9]{16,64}$/.test(k);
 const okDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
+function applyTick(st, t) {
+  if (st.hlD !== t.d && st.hlTomD === t.d && Array.isArray(st.hlTom)) { st.hl = st.hlTom; st.hlD = t.d; }
+  if (st.hlD !== t.d || !Array.isArray(st.hl)) return;
+  const h = st.hl.find(x => x.id === t.h);
+  if (h) h.v = t.v;
+}
 
 export default {
   async fetch(req, env) {
@@ -79,8 +85,33 @@ export default {
     if (url.pathname === '/state' && req.method === 'POST') {
       const b = await req.json().catch(() => ({}));
       if (!okKey(b.id)) return json({ error: 'bad request' }, 400);
-      await env.OURA_KV.put('st:' + b.id, JSON.stringify({ ...(b.state || {}), at: Date.now() }));
+      const st = { ...(b.state || {}), at: Date.now() };
+      // widget ticks the app hasn't picked up yet still count
+      const tk = (await env.OURA_KV.get('tk:' + b.id, 'json')) || [];
+      tk.forEach(t => applyTick(st, t));
+      const old = (await env.OURA_KV.get('st:' + b.id, 'json')) || {};
+      if (old.oDay) { st.oSteps = old.oSteps; st.oAt = old.oAt; st.oDay = old.oDay; }
+      await env.OURA_KV.put('st:' + b.id, JSON.stringify(st));
       return json({ ok: true });
+    }
+    // Habits widget: tick or untick a habit
+    if (url.pathname === '/tick' && req.method === 'POST') {
+      const b = await req.json().catch(() => ({}));
+      if (!okKey(b.id) || !/^[a-z0-9]{1,24}$/i.test(b.h || '') || !okDate(b.d)) return json({ error: 'bad request' }, 400);
+      const t = { h: b.h, d: b.d, v: !!b.v, at: Date.now() };
+      const tk = ((await env.OURA_KV.get('tk:' + b.id, 'json')) || []).filter(x => !(x.h === t.h && x.d === t.d)).concat(t).slice(-60);
+      await env.OURA_KV.put('tk:' + b.id, JSON.stringify(tk), { expirationTtl: 7 * 86400 });
+      const st = (await env.OURA_KV.get('st:' + b.id, 'json')) || {};
+      applyTick(st, t);
+      await env.OURA_KV.put('st:' + b.id, JSON.stringify(st));
+      return json({ ok: true });
+    }
+    if (url.pathname === '/ticks') {
+      const id = url.searchParams.get('id');
+      if (!okKey(id)) return json({ error: 'bad request' }, 400);
+      const tk = (await env.OURA_KV.get('tk:' + id, 'json')) || [];
+      if (tk.length) await env.OURA_KV.delete('tk:' + id);
+      return json({ t: tk });
     }
     if (url.pathname === '/intent') {
       if (req.method === 'POST') {

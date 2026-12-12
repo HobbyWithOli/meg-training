@@ -1,7 +1,7 @@
 # OGH for iPhone
 
 A small native iPhone app that runs the OGH web app and adds real Home Screen
-widgets (Steps, Calories, Protein, Fibre, Workout) and on-phone reminders.
+widgets (Habits, Steps, Calories, Protein, Fibre, Workout) and on-phone reminders.
 The app loads the live site, so changes to the web app show up without rebuilding.
 
 Built with a free Apple account, so it has to be re-installed from the Mac every
@@ -43,9 +43,11 @@ widgets can be removed afterwards.
 
 ## Widgets
 
-Long-press the Home Screen › Edit › Add Widget › search **OGH**. Drag Calories,
-Protein and Fibre onto each other to swipe between them. Tapping the Workout widget
-opens straight into that workout.
+Long-press the Home Screen › Edit › Add Widget › search **OGH**.
+- **Habits** (small, medium, large): tap a circle to tick a habit off without opening the app.
+- **Calories**: tap the dots in the corner to flip to protein and fibre.
+- **Workout**: tapping it opens straight into that workout.
+- Widgets dragged on top of each other make a stack you can swipe up and down.
 
 ## Every 7 days
 

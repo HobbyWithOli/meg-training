@@ -752,13 +752,14 @@ async function notifOn(){
  }catch(e){toast("Couldn't turn notifications on. Try again in a moment.")}}
 async function notifOff(){if(NATIVE){S.notif.on=false;save();toNative({type:'schedule',items:[]});render();toast('Notifications off');return}try{const reg=await navigator.serviceWorker.ready;const s=await reg.pushManager.getSubscription();s&&await s.unsubscribe();post('/unsubscribe',{id:nid()})}catch(e){}S.notif.on=false;save();render();toast('Notifications off')}
 let prefT;function pushPrefs(){clearTimeout(prefT);prefT=setTimeout(()=>{nativeSchedule();if(S.notif.on&&ouraBase())post('/prefs',{id:nid(),prefs:S.notif.prefs}).catch(()=>{})},800)}
+const hlFor=k=>{const dw0=new Date(k+'T12:00:00').getDay();return [...(S.routine||[]).map(r=>[r,'Morning']),...(S.habits||[]).map(r=>[r,'Daily']),...(S.eroutine||[]).map(r=>[r,'Evening'])].filter(([r])=>sched(r,k)).slice(0,14).map(([r,sc])=>({id:r.id,n:r.n,s:sc,v:hDone(r,k)}))};
 let stT;function syncState(now){if(!ouraBase())return;clearTimeout(stT);stT=setTimeout(()=>{const t=today(),dw=new Date().getDay();
  const all=[...(S.routine||[]),...(S.habits||[]),...(S.eroutine||[])].filter(r=>sched(r,t)),left=(S.habits||[]).filter(r=>sched(r,t)&&!hDone(r,t)).map(r=>r.n);
  post('/state',{id:nid(),state:{d:t,gm:S.gm===t,ge:S.ge===t,water:+S.water[t]||0,waterGoal:G.water,wkToday:S.sessions.some(x=>x.date===t),wkWeek:week(0).length,next:D[nextType()].name,nextKey:nextType(),nextSub:D[nextType()].sub,ouraKey:S.oura&&S.oura.linked?S.oura.key:null,ck:dw!==6||ckDone(0),habitsLeft:left,
-  habitsDone:all.filter(r=>hDone(r,t)).length,habitsTotal:all.length,allLeft:all.filter(r=>!hDone(r,t)).map(r=>r.n),kcal:kc(t),kcalGoal:G.kcal,p:pr(t),pGoal:G.p,fib:fbr(t),fibGoal:G.fib,steps:steps(t),stepsGoal:G.steps,w:+day(t).w||null}}).then(()=>toNative({type:'reloadWidgets'})).catch(()=>{});nativeSchedule()},now?0:2500)}
+  habitsDone:all.filter(r=>hDone(r,t)).length,habitsTotal:all.length,allLeft:all.filter(r=>!hDone(r,t)).map(r=>r.n),kcal:kc(t),kcalGoal:G.kcal,p:pr(t),pGoal:G.p,fib:fbr(t),fibGoal:G.fib,steps:steps(t),stepsGoal:G.steps,w:+day(t).w||null,hl:hlFor(t),hlD:t,hlTom:hlFor(shift(t,1)).map(x=>({...x,v:false})),hlTomD:shift(t,1)}}).then(()=>toNative({type:'reloadWidgets'})).catch(()=>{});nativeSchedule()},now?0:2500)}
 let wScript=null;function loadWScript(){if(wScript)return;fetch('widget/ogh-widget.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{wScript=t}).catch(()=>{})}
 const WKINDS=[['steps','Steps'],['calories','Calories'],['protein','Protein'],['fibre','Fibre'],['workouts','Workouts']];
-function widgetCard(){if(NATIVE)return `<div class="card"><h3>Home Screen widgets</h3><ol class="sm" style="padding-left:18px;margin:8px 0"><li>Long-press the Home Screen and tap <b>Edit → Add Widget</b>.</li><li>Search for <b>OGH</b> and add Steps, Calories, Protein, Fibre or Workout.</li><li>Drag Calories, Protein and Fibre onto each other to swipe between them.</li></ol></div>`;if(ouraBase())loadWScript();
+function widgetCard(){if(NATIVE)return `<div class="card"><h3>Home Screen widgets</h3><ol class="sm" style="padding-left:18px;margin:8px 0"><li>Long-press the Home Screen and tap <b>Edit → Add Widget</b>.</li><li>Search for <b>OGH</b> and add Habits, Steps, Calories, Workout, Protein or Fibre.</li><li>Tick habits straight from the Habits widget. On the Calories widget, tap the dots to flip to protein and fibre.</li></ol></div>`;if(ouraBase())loadWScript();
  return `<div class="card"><div class="row sb"><h3>Home Screen widgets</h3><span class="sm mut">Via Scriptable</span></div>
  ${!ouraBase()?'<p class="sm mut">Switches on with the Cloudflare link.</p>':`<ol class="sm" style="padding-left:18px;margin:8px 0">
  <li>Install the free <b>Scriptable</b> app.</li><li>Tap a <b>Copy</b> button below. In Scriptable tap <b>+</b>, paste, and name it as shown (e.g. <b>OGH Steps</b>). Repeat for each widget you want.</li>
@@ -961,14 +962,19 @@ app.addEventListener('click',ev=>{
  if(g==='copy'){const t=JSON.stringify({sessions:S.sessions,steps:S.steps,levels:S.levels,days:S.days,meas:S.meas,goals:S.goals,oura:S.oura,ouraWorker:S.ouraWorker,pil:S.pil,food:S.food,myfoods:S.myfoods,routine:S.routine,eroutine:S.eroutine,rlog:S.rlog,water:S.water,habits:S.habits,hlog:S.hlog});$('bk').value=t;try{navigator.clipboard.writeText(t).then(()=>toast('Backup copied'),()=>toast('Select the box and copy it'))}catch(e){toast('Select the box and copy it')}}
  if(g==='load'){try{const o=JSON.parse($('bk').value);if(!Array.isArray(o.sessions))throw 0;Object.assign(S,{sessions:o.sessions,steps:o.steps||{},levels:o.levels||{},days:o.days||{},meas:o.meas||{},oura:o.oura||S.oura,ouraWorker:o.ouraWorker||S.ouraWorker,pil:o.pil||{},food:o.food||S.food,myfoods:o.myfoods||S.myfoods,routine:o.routine||S.routine,eroutine:o.eroutine||S.eroutine,rlog:o.rlog||S.rlog,water:o.water||S.water,habits:o.habits||S.habits,hlog:o.hlog||S.hlog});Object.assign(G,o.goals||{});save();render();toast('Backup restored')}catch(e){toast('That backup text did not work')}}
 });
-function deepLink(){const h=location.hash,m=h.match(/^#start-(push|pull|legs)$/);if(!m&&h!=='#food')return false;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
- if(m){if(S.active){view='work';render()}else start(m[1])}else{sel=today();view='food';render();scrollTo(0,0)}return true}
+function deepLink(){const h=location.hash,m=h.match(/^#start-(push|pull|legs)$/);if(!m&&h!=='#food'&&h!=='#habits')return false;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ if(m){if(S.active){view='work';render()}else start(m[1])}else if(h==='#habits'){view='habits';render();scrollTo(0,0)}else{sel=today();view='food';render();scrollTo(0,0)}return true}
 window.addEventListener('hashchange',()=>deepLink());
+async function checkTicks(){if(!ouraBase()||!nid())return;try{const r=await fetch(ouraBase()+'/ticks?id='+nid(),{cache:'no-store'});const v=await r.json();if(!v.t||!v.t.length)return;
+ v.t.forEach(x=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(x.d||''))return;const all=[...(S.routine||[]),...(S.habits||[]),...(S.eroutine||[])],h=all.find(r=>r.id===x.h);if(!h)return;
+  if(isAny(h)){const H=S.hlog[x.d]=S.hlog[x.d]||{};if(x.v)H[h.id]=Math.max(hVal(h,x.d),h.target||1);else delete H[h.id]}
+  else{const L=S.rlog[x.d]=S.rlog[x.d]||[],i=L.indexOf(h.id);if(x.v&&i<0)L.push(h.id);if(!x.v&&i>=0)L.splice(i,1)}});
+ save();render()}catch(e){}}
 async function checkIntent(){if(!ouraBase()||!S.notif||!S.notif.id)return;try{const r=await fetch(ouraBase()+'/intent?id='+S.notif.id,{cache:'no-store'});const v=await r.json();if(!v.a)return;
  const m=v.a.match(/^start-(push|pull|legs)$/);if(m){if(S.active){view='work';render()}else start(m[1])}else if(v.a==='food'){sel=today();view='food';render();scrollTo(0,0)}else{view=S.active?'work':'home';render()}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkIntent()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkTicks();checkIntent()}});
 if(!deepLink()){if(geDue())gmStart('e');else if(gmDue())gmStart('m');else{render();autoCk()}}
-checkIntent();
+checkTicks();checkIntent();
 ouraSync(true);
 setInterval(()=>{if(!document.hidden)ouraSync(false)},5*60e3);
 }
