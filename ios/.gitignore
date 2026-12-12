@@ -1,0 +1,5 @@
+OGH.xcodeproj/
+*.xcuserstate
+xcuserdata/
+build/
+DerivedData/
