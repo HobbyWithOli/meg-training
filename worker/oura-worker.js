@@ -82,6 +82,19 @@ export default {
       await env.OURA_KV.put('st:' + b.id, JSON.stringify({ ...(b.state || {}), at: Date.now() }));
       return json({ ok: true });
     }
+    if (url.pathname === '/intent') {
+      if (req.method === 'POST') {
+        const b = await req.json().catch(() => ({}));
+        if (!okKey(b.id) || !/^(start-(push|pull|legs)|food|home)$/.test(b.a || '')) return json({ error: 'bad request' }, 400);
+        await env.OURA_KV.put('in:' + b.id, JSON.stringify({ a: b.a, at: Date.now() }), { expirationTtl: 300 });
+        return json({ ok: true });
+      }
+      const id = url.searchParams.get('id');
+      if (!okKey(id)) return json({ error: 'bad request' }, 400);
+      const v = await env.OURA_KV.get('in:' + id, 'json');
+      if (v) await env.OURA_KV.delete('in:' + id);
+      return json(v && Date.now() - v.at < 3 * 60 * 1000 ? v : {});
+    }
     if (url.pathname === '/widget') {
       const id = url.searchParams.get('id');
       if (!okKey(id)) return json({ error: 'bad request' }, 400);

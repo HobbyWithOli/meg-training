@@ -928,7 +928,11 @@ app.addEventListener('click',ev=>{
 function deepLink(){const h=location.hash,m=h.match(/^#start-(push|pull|legs)$/);if(!m&&h!=='#food')return false;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  if(m){if(S.active){view='work';render()}else start(m[1])}else{sel=today();view='food';render();scrollTo(0,0)}return true}
 window.addEventListener('hashchange',()=>deepLink());
+async function checkIntent(){if(!ouraBase()||!S.notif||!S.notif.id)return;try{const r=await fetch(ouraBase()+'/intent?id='+S.notif.id,{cache:'no-store'});const v=await r.json();if(!v.a)return;
+ const m=v.a.match(/^start-(push|pull|legs)$/);if(m){if(S.active){view='work';render()}else start(m[1])}else if(v.a==='food'){sel=today();view='food';render();scrollTo(0,0)}else{view=S.active?'work':'home';render()}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkIntent()});
 if(!deepLink()){if(geDue())gmStart('e');else if(gmDue())gmStart('m');else{render();autoCk()}}
+checkIntent();
 ouraSync(true);
 }
 </script>
