@@ -201,6 +201,8 @@ body.focus header,body.focus nav.tab{display:none}body.focus #app{padding-top:en
 .wd .y i{background:var(--hc)}.wd .t small{color:var(--ink);font-weight:800}.wd .t:not(.y) i{box-shadow:inset 0 0 0 2px var(--hc)}.wd .off:not(.y) i{opacity:.45}.wd button:disabled i{opacity:.55}
 .hab .tick.on{background:var(--hc)}.hab .tick:not(.on){font-size:20px}.hc.on{background:var(--hc)}.gme{font-size:44px;line-height:1;margin:6px 0 -4px}
 .plan{display:grid;gap:12px}.plan .dw{margin-top:6px}.plan .dw button{min-height:40px}.plan b{font-size:15px}
+.bfbox{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:14px;padding:14px;border-radius:18px;background:var(--pink);color:var(--blk)}.bfbox .mut{color:#5b4b54}.bfbox b{font-size:34px;line-height:1.1}
+.bfrow{border-top:1px solid var(--ln);margin-top:4px;padding-top:10px}
 .nrow{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--ln)}.nrow b{display:block;margin-bottom:4px}.nrow input[type=time]{width:auto;min-width:110px;margin:0 6px 6px 0}
 .hab{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--ln)}.hab:last-child{border:0}.hab b{display:block}
 .hab.off{opacity:.55}.hab .tick:disabled{opacity:.4}
@@ -258,7 +260,7 @@ legs:{name:'Legs',sub:'Glutes, hamstrings, quads',warm:[
  {id:'sideplank',n:'Side plank',s:2,r:[20,40],u:'seconds / side',rest:45,t:'Hips high, body in one line. Knees down to make it easier.'}]}
 };
 const OLD=[{id:'pulldown',n:'Band lat pulldown',s:3,r:[10,15],rest:75,t:''},{id:'pullup',n:'Pull-up',s:3,r:[3,8],rest:120,t:''},{id:'ringrow',n:'Row (rings or band)',s:3,r:[8,12],rest:75,t:''},{id:'kneeraise',n:'Knee raise',s:2,r:[6,12],rest:60,t:''}];
-const MEAS=[['bust','Bust'],['waist','Waist'],['belly','Belly (navel)'],['hips','Hips'],['arm','Upper arm'],['thigh','Thigh']];
+const MEAS=[['neck','Neck'],['bust','Bust'],['waist','Waist (narrowest)'],['belly','Belly (navel)'],['hips','Hips'],['arm','Upper arm'],['thigh','Thigh']];
 const ORDER=['push','pull','legs'],KEY='megfit.v1';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 S=Object.assign({water:{},sessions:[],steps:{},levels:{},active:null,days:{},meas:{},goals:{},pil:{},routine:null,rlog:{}},S||{});
@@ -437,12 +439,17 @@ function work(){
  <div class="row" style="margin-top:4px">${stp>0?`<button class="ghost" style="flex:1" data-step="${stp-1}">‹ Back</button>`:''}${stp<=n?`<button class="${stp===0?'pri':'sec'}" style="flex:2" data-step="${stp+1}">${stp===0?'Start exercises':stp===n?'Review and finish':exDone(A.ex[stp-1])?'Next exercise ›':'Skip ›'}</button>`:''}</div>`;
 }
 
+/* body fat estimate: US Navy tape method (women): waist, hips, neck, height */
+const bfp=m=>{const ht=+G.height,w=+(m||{}).waist,h=+(m||{}).hips,n=+(m||{}).neck;if(!ht||!w||!h||!n||w+h-n<=0)return null;const v=495/(1.29579-0.35004*Math.log10(w+h-n)+0.221*Math.log10(ht))-450;return v>3&&v<70?Math.round(v*10)/10:null};
 function ckForm(){
  const co=ckOff(),wk=range(co),sat=wk[5],keys=Object.keys(S.meas).sort(),prev=[...keys].reverse().find(k=>k<wk[0]),cur=S.meas[sat]||{},pv=prev?S.meas[prev]:{},pc=S.pil[wk[0]];
  return `<form id="mF"><div class="card"><h3>Pilates</h3><p class="sm mut" style="margin:4px 0 10px">How many pilates classes did you do this week (${short(wk[0])} to ${short(wk[6])})? Target: 2.</p>
  <div class="seg">${[0,1,2,3].map(n=>`<label><input type="radio" name="pil" value="${n}" ${pc!=null&&+pc===n?'checked':''}><span>${n===3?'3+':n}</span></label>`).join('')}</div></div>
  <div class="card"><h3>Measurements</h3><p class="sm mut" style="margin:4px 0 0">In cm, first thing in the morning. Tape snug but not tight, standing relaxed, not breathing in.${prev?` Grey numbers are from ${short(prev)}.`:''}</p>
- <div class="grid2">${MEAS.map(([k,n])=>`<div><label for="m_${k}">${n}</label><input id="m_${k}" name="${k}" type="number" inputmode="decimal" step="0.1" min="0" placeholder="${esc(pv[k]??'')}" value="${esc(cur[k]??'')}"></div>`).join('')}</div></div>
+ <div class="grid2">${MEAS.map(([k,n])=>`<div><label for="m_${k}">${n}</label><input id="m_${k}" name="${k}" type="number" inputmode="decimal" step="0.1" min="0" placeholder="${esc(pv[k]??'')}" value="${esc(cur[k]??'')}"></div>`).join('')}
+ <div><label for="m_ht">Height</label><input id="m_ht" name="ht" type="number" inputmode="decimal" step="0.5" min="100" max="230" placeholder="cm" value="${esc(G.height??'')}"></div></div>
+ <div class="bfbox"><span class="sm mut">Body fat estimate</span><b id="bfOut">${bfp(cur)!=null?bfp(cur)+'%':'–'}</b><span class="sm mut" id="bfHint">${bfp(cur)!=null?(bfp(pv)!=null?'Last check-in '+bfp(pv)+'%':'From neck, waist, hips and height'):'Fill in neck, waist, hips and height'}</span></div>
+ <p class="sm mut" style="margin:8px 0 0">Neck at its narrowest, just below the voice box, waist at the narrowest point, hips at the widest. Height only needs entering once. The estimate uses the US Navy tape method, so it's best for tracking the trend; it can be a few percent off a scan.</p></div>
  <button class="pri" style="width:100%;font-size:18px">Save check-in</button></form>`}
 function meas(){
  app.innerHTML=`<div class="whead"><div><h2>Weekly check-in</h2><span class="mut sm">Pilates, then measurements</span></div><button class="ghost" data-go="home">Back</button></div>${ckForm()}`;
@@ -579,7 +586,7 @@ function prog(){
 
  <div class="card"><div class="row sb"><h3>Measurements</h3><button class="sec" data-go="meas">Check in</button></div>
  ${mk.length?`<p class="sm mut" style="margin:6px 0">Since ${short(mk[0])}, in cm</p>${MEAS.map(([k,n])=>{const f=firstM(k),l=lastM(k);if(f==null)return '';const c=l-f;
-  return `<div class="mrow"><span>${n}</span>${spark(mk.map(d=>+S.meas[d][k]||null))||'<span></span>'}<span style="text-align:end"><b>${l}</b> <span class="${c<=0?'dn2':'up2'}">${c>0?'+':''}${c.toFixed(1)}</span></span></div>`}).join('')}`:'<p class="mut sm">The first Saturday check-in starts the chart.</p>'}</div>
+  return `<div class="mrow"><span>${n}</span>${spark(mk.map(d=>+S.meas[d][k]||null))||'<span></span>'}<span style="text-align:end"><b>${l}</b> <span class="${c<=0?'dn2':'up2'}">${c>0?'+':''}${c.toFixed(1)}</span></span></div>`}).join('')}${(()=>{const bk=mk.filter(d=>bfp(S.meas[d])!=null);if(!bk.length)return `<p class="sm mut" style="margin:8px 0 0">Add neck and height at a check-in to see a body fat estimate.</p>`;const f=bfp(S.meas[bk[0]]),l=bfp(S.meas[bk.at(-1)]),c=l-f;return `<div class="mrow bfrow"><span>Body fat <small class="mut">est.</small></span>${spark(bk.map(d=>bfp(S.meas[d])))||'<span></span>'}<span style="text-align:end"><b>${l}%</b> <span class="${c<=0?'dn2':'up2'}">${c>0?'+':''}${c.toFixed(1)}</span></span></div>`})()}`:'<p class="mut sm">The first Saturday check-in starts the chart.</p>'}</div>
 
  <div class="card"><h3>Strength</h3><p class="sm mut" style="margin:4px 0 6px">Heaviest dumbbell each session, first to latest.</p>
  ${strength.length?strength.map(({d,h})=>`<div class="mrow"><span>${d.n}</span>${spark(h)||'<span></span>'}<span style="text-align:end"><b>${h.at(-1)}kg</b> <span class="mut">from ${h[0]}</span></span></div>`).join(''):'<p class="mut sm">Shows up after a few logged workouts.</p>'}</div>
@@ -886,6 +893,7 @@ document.addEventListener('input',ev=>{const x=ev.target;if(!rdraft||!x.dataset)
  if(D0.rtg!=null&&rdraft[D0.rtg])rdraft[D0.rtg].target=Math.max(0,+x.value||0);
  if(D0.run!=null&&rdraft[D0.run])rdraft[D0.run].unit=x.value;
  if(D0.remc!=null&&rdraft[D0.remc]&&x.value.trim()){rdraft[D0.remc].e=[...x.value.trim()].slice(0,2).join('');const btn=document.querySelector(`[data-ropen="${D0.remc}"].hem`);if(btn)btn.textContent=rdraft[D0.remc].e}});
+document.addEventListener('input',ev=>{const f=ev.target.form;if(!f||f.id!=='mF')return;const m={waist:f.elements.waist.value,hips:f.elements.hips.value,neck:f.elements.neck.value},ht=+f.elements.ht.value,old=G.height;G.height=ht||old;const v=bfp(m);G.height=old;const o=$('bfOut');if(o){o.textContent=v!=null?v+'%':'–';$('bfHint').textContent=v!=null?'Saved with the check-in':'Fill in neck, waist, hips and height'}});
 let lastView=null;
 function render(){if(view===lastView)app.classList.remove('enter','slow');header();if(view!=='work')lastStep=-1;document.body.classList.toggle('focus',view==='gm');if(view!=='routine'&&view!=='gm')rdraft=null;if(view!=='plan'&&view!=='gm')planDraft=null;
  if(view==='gm')gm();else if(view==='routine')routine();else if(view==='food')food();else if(view==='habits')habits();else if(view==='add')addView();else if(view==='work'&&S.active)work();else if(view==='hist')hist();else if(view==='prog')prog();else if(view==='meas')meas();else if(view==='plan')planView();else{view='home';home()}
@@ -932,7 +940,7 @@ app.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target;
   const fd={id:'my'+Date.now().toString(36),code:fAdd.custom&&fAdd.custom.code||null,n:f.elements.n.value.trim(),b:'My food',per:{kcal:+(num('kcal')*m).toFixed(1),p:+(num('p')*m).toFixed(1),c:+(num('c')*m).toFixed(1),f:+(num('f')*m).toFixed(1),fb:+(num('fb')*m).toFixed(1)},serv:['1 serving',g]};
   S.myfoods.unshift(fd);save();pickFood(fd);return}
  if(f.id==='rAdd'){const v=$('rNew').value.trim();if(v){rOpen=rdraft.length;rdraft.push({id:(rKind==='e'?'e':rKind==='a'?'h':'')+Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:v,days:[0,1,2,3,4,5,6],since:today()});render();$('rNew').focus()}return}
- if(f.id==='mF'){const wk=range(ckOff()),pv=f.querySelector('input[name=pil]:checked');if(!pv){toast('Pick how many pilates classes first');return}S.pil[wk[0]]=+pv.value;const o={};for(const[k]of MEAS){const v=f.elements[k].value;if(v!=='')o[k]=+v}if(Object.keys(o).length)S.meas[wk[5]]=o;else delete S.meas[wk[5]];save();if(view==='gm'){gmGo(gmI+1);toast('Check-in saved');return}view='prog';render();scrollTo(0,0);toast(`Check-in saved: ${S.pil[wk[0]]} pilates this week`)}
+ if(f.id==='mF'){const wk=range(ckOff()),pv=f.querySelector('input[name=pil]:checked');if(!pv){toast('Pick how many pilates classes first');return}S.pil[wk[0]]=+pv.value;const o={};for(const[k]of MEAS){const v=f.elements[k].value;if(v!=='')o[k]=+v}{const hv=+f.elements.ht.value;if(hv>=100&&hv<=230)G.height=hv}if(Object.keys(o).length)S.meas[wk[5]]=o;else delete S.meas[wk[5]];save();if(view==='gm'){gmGo(gmI+1);toast('Check-in saved');return}view='prog';render();scrollTo(0,0);toast(`Check-in saved: ${S.pil[wk[0]]} pilates this week`)}
  if(f.id==='gF'){for(const k of['steps','kcal','p','fib','water','w']){const v=+f.elements[k].value;if(v>0)G[k]=v}save();render();toast('Targets saved')}});
 app.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b||(b.form&&b.type==='submit'))return;const g=b.dataset.go;
