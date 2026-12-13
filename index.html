@@ -260,7 +260,7 @@ legs:{name:'Legs',sub:'Glutes, hamstrings, quads',warm:[
  {id:'sideplank',n:'Side plank',s:2,r:[20,40],u:'seconds / side',rest:45,t:'Hips high, body in one line. Knees down to make it easier.'}]}
 };
 const OLD=[{id:'pulldown',n:'Band lat pulldown',s:3,r:[10,15],rest:75,t:''},{id:'pullup',n:'Pull-up',s:3,r:[3,8],rest:120,t:''},{id:'ringrow',n:'Row (rings or band)',s:3,r:[8,12],rest:75,t:''},{id:'kneeraise',n:'Knee raise',s:2,r:[6,12],rest:60,t:''}];
-const MEAS=[['neck','Neck'],['bust','Bust'],['waist','Waist (narrowest)'],['belly','Belly (navel)'],['hips','Hips'],['arm','Upper arm'],['thigh','Thigh']];
+const MEAS=[['neck','Neck'],['bust','Bust'],['waist','Waist'],['hips','Hips'],['arm','Upper arm'],['thigh','Thigh']];
 const ORDER=['push','pull','legs'],KEY='megfit.v1';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 S=Object.assign({water:{},sessions:[],steps:{},levels:{},active:null,days:{},meas:{},goals:{},pil:{},routine:null,rlog:{}},S||{});
@@ -1050,6 +1050,12 @@ async function checkIntent(){if(!ouraBase()||!S.notif||!S.notif.id)return;try{co
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkTicks();checkIntent()}});
 if(!deepLink()){if(geDue())gmStart('e');else if(gmDue())gmStart('m');else{render();autoCk()}}
 checkTicks();checkIntent();
+/* pick up new versions of OGH by itself when it comes back to the front */
+let selfText=null,updAt=0;const pageURL=()=>location.pathname+'?u='+Date.now();
+fetch(pageURL(),{cache:'no-store'}).then(r=>r.text()).then(t=>{selfText=t}).catch(()=>{});
+async function checkUpdate(){if(!selfText||Date.now()-updAt<60e3)return;updAt=Date.now();try{const t=await fetch(pageURL(),{cache:'no-store'}).then(r=>r.text());
+ if(t&&t!==selfText&&t.includes('</html>')&&['home','habits','prog','food','hist'].includes(view)&&!document.activeElement.matches('input,textarea'))location.replace(location.pathname+'?v='+Date.now())}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60e3);
 ouraSync(true);
 setInterval(()=>{if(!document.hidden)ouraSync(false)},5*60e3);
 }
