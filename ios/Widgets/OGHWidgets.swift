@@ -234,6 +234,7 @@ extension Color {
     static let oghSky = Color(red: 98/255, green: 182/255, blue: 236/255)
     static let oghPink = Color(red: 249/255, green: 203/255, blue: 228/255)
     static let oghInk = Color(red: 18/255, green: 19/255, blue: 16/255)
+    static let oghStepsBlue = Color(red: 150/255, green: 179/255, blue: 210/255) // #96b3d2
 }
 
 func fmt(_ v: Double?) -> String {
@@ -318,7 +319,7 @@ struct MetricWidgetView: View {
 
 func bgColor(_ metric: Metric) -> Color {
     switch metric {
-    case .steps: return .oghLime
+    case .steps: return .oghStepsBlue
     case .calories: return .white
     case .protein: return .oghPink
     case .fibre: return .oghMint
@@ -692,11 +693,7 @@ struct HabitsWidget: Widget {
 @main
 struct OGHWidgetBundle: WidgetBundle {
     var body: some Widget {
-        HabitsWidget()
         StepsWidget()
-        CaloriesWidget()
-        ProteinWidget()
-        FibreWidget()
         WorkoutWidget()
     }
 }

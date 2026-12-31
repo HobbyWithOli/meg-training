@@ -50,7 +50,7 @@ input:focus,select:focus{border-color:var(--sky);outline:0}
 <style>
 .bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
 .tile{border-radius:22px;padding:14px;background:var(--card);color:var(--ink);text-align:start;min-height:112px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;position:relative;overflow:hidden;font-weight:400}
-.tile.c{color:var(--blk)}.lime{background:var(--lime)}.mint{background:var(--mint)}.pink{background:var(--pink)}.sky{background:var(--sky)}
+.tile.c{color:var(--blk)}.lime{background:var(--lime)}.mint{background:var(--mint)}.pink{background:var(--pink)}.steps{background:#96b3d2}.sky{background:var(--sky)}
 .tile .k{font-size:14px;font-weight:600;display:flex;justify-content:space-between;width:100%;position:relative}
 .tile .v{font:600 30px/1 'Inter Tight',sans-serif;position:relative}.tile .v small{font-size:15px;font-weight:500}
 .tile .s{font-size:13px;opacity:.72;position:relative}
@@ -220,9 +220,7 @@ body.focus header,body.focus nav.tab{display:none}body.focus #app{padding-top:en
 </style>
 <nav class="tab" aria-label="Sections">
   <button id="nHome" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
-  <button id="nFood"><svg viewBox="0 0 24 24"><path d="M7 2v20M4 2v6a3 3 0 0 0 6 0V2M17 2c-2 0-3 3-3 7s1 5 3 5v8"/></svg>Food</button>
   <button id="nProg"><svg viewBox="0 0 24 24"><path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8L12 22l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/><path d="M3 12h4l2-3 3 6 2-3h7"/></svg>Progress</button>
-  <button id="nHab"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>Habits</button>
 </nav>
 <div id="rest"><div class="wrap"><span class="sm">Rest</span><b id="rt">1:30</b><button id="rAdd">+15s</button><button id="rSkip">Skip</button></div></div>
 <div id="toast"></div>
@@ -339,7 +337,7 @@ function header(){
  $('dt').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
  const pl=planFor(today());$('pips').innerHTML=ORDER.map(t=>`<span class="pip ${done.includes(t)?'on':''}">${done.includes(t)?'✓ ':''}${D[t].name}${pl&&pl[t]!=null&&!done.includes(t)?' · '+DSH[pl[t]]:''}</span>`).join('');
  const n=streak();$('streak').textContent=`${week(0).length}/3 workouts this week`+(n?` · ${n}-week streak`:'');
- $('nHome').classList.toggle('on',view==='home'||view==='work'||view==='meas');$('nFood').classList.toggle('on',view==='food'||view==='add');$('nProg').classList.toggle('on',view==='prog'||view==='hist');$('nHab').classList.toggle('on',view==='habits'||view==='routine');
+ $('nHome').classList.toggle('on',view==='home'||view==='work'||view==='meas');$('nProg').classList.toggle('on',view==='prog'||view==='hist');
 }
 
 let filt='all';
@@ -361,25 +359,11 @@ function home(){
  <div class="row sm" style="flex-wrap:wrap"><span class="mut">Or:</span>${ORDER.filter(k=>k!==nt).map(k=>`<button class="ghost" style="min-height:40px" data-start="${k}">${done.includes(k)?'✓ ':''}${D[k].name}</button>`).join('')}<button class="lnk" style="margin-left:auto" data-go="plan">${planFor(t)?'Plan':'Plan week'}</button></div></div>`)}<div class="sl next"><span class="k2">Pilates this week</span><h2>${ckDone(0)?pilW(0)+' of 2':'Saturday'}</h2><span class="mut sm" style="margin-top:-6px">${ckDone(0)?(pilW(0)>=2?'Target hit ✓':'Target is 2 classes a week'):'Counted at your Saturday check-in'}</span>
  <div class="row"><button class="pri" style="flex:1" data-go="meas">${ckDone(0)?'Edit check-in':'Open check-in'}</button></div></div></div><div class="dots" id="hd"><i class="on"></i><i></i></div></div>
  <section class="bento">
-  <button class="tile c lime span2" ${S.oura&&S.oura.linked?'data-go="osync"':'data-go="wsheet"'}><span class="k">Steps <span>${S.stepSrc[sel]==='oura'?'Oura':'›'}</span></span><span class="orb" style="--sc:${(.55+.75*pct).toFixed(2)}"></span><span><span class="v">${st.toLocaleString('en-GB')}</span><br><span class="s">of ${G.steps.toLocaleString('en-GB')} ${sel===t?'today':nice(sel)}</span></span></button>
+  <button class="tile c steps span2" ${S.oura&&S.oura.linked?'data-go="osync"':'data-go="wsheet"'}><span class="k">Steps <span>${S.stepSrc[sel]==='oura'?'Oura':'›'}</span></span><span class="orb" style="--sc:${(.55+.75*pct).toFixed(2)}"></span><span><span class="v">${st.toLocaleString('en-GB')}</span><br><span class="s">of ${G.steps.toLocaleString('en-GB')} ${sel===t?'today':nice(sel)}</span></span></button>
   <button class="tile" data-go="wsheet"><span class="k">Weight <span>›</span></span><span><span class="v">${d.w??'–'}<small> kg</small></span><br><span class="s">${w7?'7-day avg '+w7.toFixed(1):'Weigh in each morning'}</span></span></button>
   <div class="tile c mint span2"><span class="k">Weekly goal</span><span><span class="v">${Math.min(week(0).length,3)}/3</span><br><span class="s">workouts this week</span></span>
    <span><span class="mini">${wk.map(k=>`<i class="${steps(k)>=G.steps?'hit':''}" style="height:${Math.max(6,steps(k)/wmx*100)}%"></i>`).join('')}</span><span class="days">${'MTWTFSS'.split('').map(x=>`<span>${x}</span>`).join('')}</span><span class="s">Steps: dark bars hit goal</span></span></div>
-  <div class="tile sw"><div class="swipe" data-dots="cd">
-   <button class="sl" data-go="food"><span class="k">Calories <span>›</span></span><span><span class="v">${kc(sel)?kc(sel).toLocaleString():'–'}<small> kcal</small></span><br><span class="s">target ${G.kcal.toLocaleString()}</span></span></button>
-   <button class="sl" data-go="food"><span class="k">Protein <span>›</span></span><span><span class="v">${pr(sel)||'–'}<small> g</small></span><br><span class="s">target ${G.p} g</span></span></button>
-   <button class="sl" data-go="food"><span class="k">Fibre <span>›</span></span><span><span class="v">${fbr(sel)||'–'}<small> g</small></span><br><span class="s">target ${G.fib} g</span></span></button>
-  </div><div class="dots" id="cd"><i class="on"></i><i></i><i></i></div></div>
-  <div class="tile wide water" style="--lv:${Math.min(100,(+S.water[sel]||0)/G.water*100)}%"><div class="row sb" style="width:100%"><span class="k" style="width:auto">Water</span><span class="s">${fmtL(+S.water[sel]||0)} of ${fmtL(G.water)}${(+S.water[sel]||0)>=G.water?' ✓':''}</span></div>
-  <div class="row sb" style="width:100%;align-items:center"><div class="cups">${Array.from({length:Math.ceil(G.water/250)},(_,i)=>`<i class="${i<Math.floor((+S.water[sel]||0)/250)?'on':''}"></i>`).join('')}</div>
-  <div class="row"><button class="ghost ib" data-wat="-250" aria-label="Remove a glass">−</button><button class="pri" data-wat="250">+ Glass</button></div></div></div>
-  ${(()=>{const t=today(),L=[...(S.routine||[]).map(r=>[r,'m']),...(S.habits||[]).map(r=>[r,'a']),...(S.eroutine||[]).map(r=>[r,'e'])].filter(([r])=>sched(r,t));
-   if(!S.routine&&!S.habits&&!S.eroutine)return `<div class="tile wide"><div class="row sb" style="width:100%"><span class="k" style="width:auto">Today's habits</span><button class="sec" data-go="habits">Set up</button></div><span class="s">Morning and evening routines plus any daily goals, like reading 10 pages.</span></div>`;
-   const dn=L.filter(([r])=>hDone(r,t)).length;
-   return `<div class="tile wide hw"><div class="row sb" style="width:100%"><span class="k" style="width:auto">Today's habits</span><span class="s">${L.length?dn+' of '+L.length+' done':'Nothing scheduled today'}</span></div>
-   ${L.length?`<span class="mtr" style="height:8px;display:block;width:100%"><i class="${dn===L.length?'full':''}" style="width:${dn/L.length*100}%"></i></span>`:''}
-   <div class="hchips">${L.map(([r,k])=>{const d=hDone(r,t),cnt=isAny(r)&&r.target&&!d;return `<button class="hc ${d?'on':''} k${k}" style="--hc:${hC(r)}" ${cnt?`data-hst="${r.id}.1"`:`data-htick="${r.id}"`}>${d?'✓ ':hE(r)+' '}${esc(r.n)}${isAny(r)&&r.target?` <span>${hVal(r,t)}/${r.target}</span>`:''}</button>`}).join('')}</div>
-   <button class="lnk" data-go="habits" style="align-self:flex-start">Open habits</button></div>`})()}
+
  </section>
 
  ${showCk?`<div class="card sat row sb"><div><h3>${dw===6?'Weekly check-in':co?"Missed last week's check-in?":"Missed Saturday's check-in?"}</h3><span class="mut sm">${ckDone(co)?'Done for this week. Nice.':(co?'Pilates last week':'Pilates this week')+', then measurements.'}</span></div><button data-go="meas">${ckDone(co)?'Edit':'Start'}</button></div>`:''}
@@ -521,7 +505,7 @@ function habits(){const all=(S.routine||[]).concat(S.eroutine||[],S.habits||[]),
 
 /* good morning flow */
 let gmSteps=[],gmI=0,slowIn=false,lastGm=-1,gmK='m';
-function gmBuild(){const dw=new Date().getDay(),L=rList(gmK),st=gmK==='e'?(dw===0?['hello','plan']:['hello']):['hello','weight'];if(gmK==='m'&&ckDue())st.push('check');if(!L)st.push('setup');else L.filter(r=>sched(r,today())).forEach(r=>st.push('r:'+r.id));if(gmK==='e'&&(S.habits||[]).some(r=>sched(r,today())))st.push('anyh');st.push('done');return st}
+function gmBuild(){const st=gmK==='e'?['hello','plan']:['hello','weight'];if(gmK==='m'&&ckDue())st.push('check');st.push('done');return st}
 function gmStart(k){gmK=k||'m';rKind=gmK;rdraft=null;lastGm=-1;const r=S.gmAt&&S.gmAt.d===today()&&S.gmAt.st&&(S.gmAt.k||'m')===gmK;gmSteps=r?S.gmAt.st:gmBuild();gmI=r?Math.min(S.gmAt.i,gmSteps.length-1):0;S.ckAuto=today();sel=today();view='gm';save();render()}
 function gmGo(i){if(busy)return;const c=document.querySelector('.gmc');busy=true;const fin=()=>{busy=false;gmI=Math.max(0,Math.min(gmSteps.length-1,i));S.gmAt={d:today(),i:gmI,st:gmSteps,k:gmK};save();render();scrollTo(0,0)};
  if(c&&!matchMedia('(prefers-reduced-motion:reduce)').matches){c.classList.add('fout');setTimeout(fin,350)}else fin()}
@@ -533,9 +517,9 @@ function gm(){
  const dots=`<div class="steps">${gmSteps.slice(1).map((x,i)=>`<span class="seg2 ${i+1<gmI?'d':''} ${i+1===gmI?'cur':''}"></span>`).join('')}</div>`;
  const skip=`<button class="ghost" style="flex:1" data-gm="next">Skip</button>`;
  let h='';
- if(k==='hello'){const parts=['your weight'];if(gmSteps.includes('check'))parts.push('your Saturday check-in');if(rItems.length||gmSteps.includes('setup'))parts.push('your morning routine');
+ if(k==='hello'){const parts=['your weight'];if(gmSteps.includes('check'))parts.push('your Saturday check-in');
   if(gmK==='e')h=`<div class="gmc gmh eve${fr}"><img src="icon-192.png" alt="OGH" width="72" height="72" style="border-radius:18px"><h1>Good evening, Meghan</h1><p class="mut">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</p>
-  <p>${gmSteps.includes('plan')?"It's Sunday, so let's plan this week's workouts, then wind down.":gmSteps.includes('setup')?"Let's set up your evening routine, the things you do to wind down each night.":`Time to wind down: ${rItems.length} step${rItems.length===1?'':'s'} in your evening routine.`}</p><button class="pri big2" data-gm="next">Let's go</button></div>`;
+  <p>It's Sunday, so let's plan this week's workouts.</p><button class="pri big2" data-gm="next">Let's go</button></div>`;
   else h=`<div class="gmc gmh${fr}"><img src="icon-192.png" alt="OGH" width="72" height="72" style="border-radius:18px"><h1>Good morning, Meg</h1><p class="mut">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</p>
   <p>Let's get today set up: ${parts.join(', ').replace(/, ([^,]*)$/,' and $1')}.</p><button class="pri big2" data-gm="next">Let's go</button></div>`}
  else if(k==='weight'){h=`<div class="gmc card${fr}"><span class="sm mut">Step 1</span><h2>Morning weigh-in</h2><p class="sm mut">After the loo, before breakfast.</p>
@@ -574,16 +558,6 @@ function prog(){
  <div class="card"><div class="row sb"><h3>Steps</h3><span class="sm mut">28 days · ${s28.filter(k=>steps(k)>=G.steps).length} at goal</span></div>
  ${bars(s28.map(steps),G.steps,v=>v>=G.steps,[short(s28[0]),'today'])}</div>
 
- <div class="card"><div class="row sb"><h3>Calories</h3><span class="sm mut">14 days · target ${G.kcal}</span></div>
- ${bars(s14.map(kc),G.kcal,v=>v<=G.kcal+100,[short(s14[0]),'today'])}
- <div class="row sb" style="margin-top:14px"><h3>Protein</h3><span class="sm mut">14 days · target ${G.p}g</span></div>
- ${bars(s14.map(pr),G.p,v=>v>=G.p,[short(s14[0]),'today'])}
- <div class="row sb" style="margin-top:14px"><h3>Water</h3><span class="sm mut">14 days · target ${G.water/1000} L</span></div>
- ${bars(s14.map(k=>+S.water[k]||0),G.water,v=>v>=G.water,[short(s14[0]),'today'])}
- <div class="row sb" style="margin-top:14px"><h3>Fibre</h3><span class="sm mut">14 days · target ${G.fib}g</span></div>
- ${bars(s14.map(fbr),G.fib,v=>v>=G.fib,[short(s14[0]),'today'])}
- <p class="sm mut" style="margin:6px 0 0">Blue bars are on target: calories no more than 100 over, protein and fibre at or over. Dashed line: target.</p></div>
-
  <div class="card"><div class="row sb"><h3>Measurements</h3><button class="sec" data-go="meas">Check in</button></div>
  ${mk.length?`<p class="sm mut" style="margin:6px 0">Since ${short(mk[0])}, in cm</p>${MEAS.map(([k,n])=>{const f=firstM(k),l=lastM(k);if(f==null)return '';const c=l-f;
   return `<div class="mrow"><span>${n}</span>${spark(mk.map(d=>+S.meas[d][k]||null))||'<span></span>'}<span style="text-align:end"><b>${l}</b> <span class="${c<=0?'dn2':'up2'}">${c>0?'+':''}${c.toFixed(1)}</span></span></div>`}).join('')}${(()=>{const bk=mk.filter(d=>bfp(S.meas[d])!=null);if(!bk.length)return `<p class="sm mut" style="margin:8px 0 0">Add neck and height at a check-in to see a body fat estimate.</p>`;const f=bfp(S.meas[bk[0]]),l=bfp(S.meas[bk.at(-1)]),c=l-f;return `<div class="mrow bfrow"><span>Body fat <small class="mut">est.</small></span>${spark(bk.map(d=>bfp(S.meas[d])))||'<span></span>'}<span style="text-align:end"><b>${l}%</b> <span class="${c<=0?'dn2':'up2'}">${c>0?'+':''}${c.toFixed(1)}</span></span></div>`})()}`:'<p class="mut sm">The first Saturday check-in starts the chart.</p>'}</div>
@@ -597,7 +571,7 @@ function prog(){
  ${widgetCard()}
  <div class="card row sb"><div><h3>Workout history</h3><span class="sm mut">Every session, plus backup and restore</span></div><button class="sec" data-go="hist">Open</button></div>
  <div class="card"><h3>Targets</h3><form id="gF" class="grid2">
- ${[['steps','Daily steps'],['kcal','Daily calories'],['p','Daily protein (g)'],['fib','Daily fibre (g)'],['water','Daily water (ml)'],['w','Goal weight (kg)']].map(([k,n])=>`<div><label for="g_${k}">${n}</label><input id="g_${k}" name="${k}" type="number" inputmode="decimal" step="any" value="${esc(G[k])}"></div>`).join('')}
+ ${[['steps','Daily steps'],['w','Goal weight (kg)']].map(([k,n])=>`<div><label for="g_${k}">${n}</label><input id="g_${k}" name="${k}" type="number" inputmode="decimal" step="any" value="${esc(G[k])}"></div>`).join('')}
  <button class="sec" style="grid-column:1/-1">Save targets</button></form></div>`;
 }
 
@@ -786,11 +760,11 @@ function nativeSchedule(){if(!NATIVE||!S.notif.on)return;const P=S.notif.prefs,t
  const add=(k,d,time,title,body)=>{const[h,m]=String(time).split(':').map(Number);const when=parse(d);when.setHours(h,m||0,0,0);if(when>now)out.push({id:k+'_'+d,title,body,y:when.getFullYear(),mo:when.getMonth()+1,d:when.getDate(),h,mi:m||0})};
  for(let i=0;i<7;i++){const d=shift(t,i),dw=parse(d).getDay(),isT=i===0;
   if(P.morning.on&&!(isT&&stt.gm))add('morning',d,P.morning.t,'Good morning, Meg','Your weigh-in and morning routine are ready.');
-  if(P.water.on)P.water.t.forEach((x,j)=>{if(!(isT&&stt.water>=G.water))add('water'+j,d,x,'Water check',isT?`${fmtL(stt.water)} of ${fmtL(G.water)} so far today.`:'Time for a glass of water.')});
+  if(0)P.water.t.forEach((x,j)=>{if(!(isT&&stt.water>=G.water))add('water'+j,d,x,'Water check',isT?`${fmtL(stt.water)} of ${fmtL(G.water)} so far today.`:'Time for a glass of water.')});
   {const pw=planFor(d),pk=pw?ORDER.find(x=>pw[x]===dw):null;if(P.workout.on&&(pw?pk:P.workout.days.includes(dw))&&!(isT&&(stt.wk||(!pw&&stt.wkWeek>=3))))add('workout',d,P.workout.t,'Workout time',`${D[pk||nextType()].name} ${pk?'is on today':'is up next'}. About 45 minutes, or Quick 20 if you're short on time.`)}
-  if(P.evening.on&&!(isT&&stt.ge))add('evening',d,P.evening.t,'Good evening, Meghan','Time to wind down with your evening routine.');
+  if(P.evening.on&&!(isT&&stt.ge)){if(new Date(d+'T12:00:00').getDay()===0)add('evening',d,P.evening.t,'Good evening, Meghan','Time to plan this week\'s workouts.')}
   if(P.checkin.on&&dw===6&&!(isT&&stt.ck))add('checkin',d,P.checkin.t,'Saturday check-in','Pilates count and measurements. Two minutes.');
-  if(P.habits.on&&(S.habits||[]).length&&!(isT&&!stt.left.length))add('habits',d,P.habits.t,'Daily habits',isT?`Still to do today: ${stt.left.slice(0,3).join(', ')}.`:'Anything left to tick off today?');
+  if(0&&!(isT&&!stt.left.length))add('habits',d,P.habits.t,'Daily habits',isT?`Still to do today: ${stt.left.slice(0,3).join(', ')}.`:'Anything left to tick off today?');
  }
  toNative({type:'schedule',items:out.slice(0,60)})}
 window.oghNotifResult=ok=>{if(ok){S.notif.on=true;save();nativeSchedule();render();toast('Notifications on')}else toast('Notifications were not allowed. Turn them on in iPhone Settings › OGH.')};
@@ -816,13 +790,12 @@ let stT;function syncState(now){if(!ouraBase())return;clearTimeout(stT);stT=setT
   wp:[planWeek(t),shift(planWeek(t),7)].filter(w=>(S.plan||{})[w]).map(w=>({wk:w,d:Object.fromEntries(ORDER.filter(x=>S.plan[w][x]!=null).map(x=>[String(S.plan[w][x]),x]))})),
   subs:Object.fromEntries(ORDER.map(x=>[x,D[x].sub])),names:Object.fromEntries(ORDER.map(x=>[x,D[x].name])),wkDone:week(0).map(x=>x.type)}}).then(()=>toNative({type:'reloadWidgets'})).catch(()=>{});nativeSchedule()},now?0:2500)}
 let wScript=null;function loadWScript(){if(wScript)return;fetch('widget/ogh-widget.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{wScript=t}).catch(()=>{})}
-const WKINDS=[['steps','Steps'],['calories','Calories'],['protein','Protein'],['fibre','Fibre'],['workouts','Workouts']];
-function widgetCard(){if(NATIVE)return `<div class="card"><h3>Home Screen widgets</h3><ol class="sm" style="padding-left:18px;margin:8px 0"><li>Long-press the Home Screen and tap <b>Edit → Add Widget</b>.</li><li>Search for <b>OGH</b> and add Habits, Steps, Calories, Workout, Protein or Fibre.</li><li>Tick habits straight from the Habits widget. On the Calories widget, tap the dots to flip to protein and fibre.</li></ol></div>`;if(ouraBase())loadWScript();
+const WKINDS=[['steps','Steps'],['workouts','Workouts']];
+function widgetCard(){if(NATIVE)return `<div class="card"><h3>Home Screen widgets</h3><ol class="sm" style="padding-left:18px;margin:8px 0"><li>Long-press the Home Screen and tap <b>Edit → Add Widget</b>.</li><li>Search for <b>OGH</b> and add Steps or Workout.</li></ol></div>`;if(ouraBase())loadWScript();
  return `<div class="card"><div class="row sb"><h3>Home Screen widgets</h3><span class="sm mut">Via Scriptable</span></div>
  ${!ouraBase()?'<p class="sm mut">Switches on with the Cloudflare link.</p>':`<ol class="sm" style="padding-left:18px;margin:8px 0">
  <li>Install the free <b>Scriptable</b> app.</li><li>Tap a <b>Copy</b> button below. In Scriptable tap <b>+</b>, paste, and name it as shown (e.g. <b>OGH Steps</b>). Repeat for each widget you want.</li>
- <li>Long-press the Home Screen, tap <b>Edit → Add Widget</b>, choose <b>Scriptable</b>, add it, then tap it and pick the script.</li>
- <li>To swipe between calories, protein and fibre, drag those widgets on top of each other to make a stack.</li></ol>
+ <li>Long-press the Home Screen, tap <b>Edit → Add Widget</b>, choose <b>Scriptable</b>, add it, then tap it and pick the script.</li></ol>
  <div class="chips">${WKINDS.map(([k,n])=>`<button class="chip" data-wcopy="${k}">Copy OGH ${n}</button>`).join('')}</div>`}</div>`}
 function notifCard(){const P=S.notif.prefs,on=S.notif.on;
  const row=(k,lab,inner)=>`<div class="nrow"><button class="chip ${P[k].on?'on':''}" data-ntog="${k}" aria-pressed="${!!P[k].on}">${P[k].on?'On':'Off'}</button><div style="flex:1"><b>${lab}</b>${inner}</div></div>`;
@@ -830,10 +803,10 @@ function notifCard(){const P=S.notif.prefs,on=S.notif.on;
  let body;
  if(!ouraBase()&&!NATIVE)body='<p class="sm mut">Switches on with the Cloudflare link (the same setup as Oura).</p>';
  else if(!standalone())body='<p class="sm mut">iPhones only allow notifications for apps opened from the Home Screen. In Safari tap Share, then Add to Home Screen, and open it from there.</p>';
- else if(!on)body='<p class="sm mut">Gentle reminders for the morning, water, workouts, the evening routine, Saturday check-in and daily habits. Reminders skip themselves when you\'ve already done the thing.</p><button class="pri" style="width:100%" data-go="non">Turn on notifications</button>';
- else body=`${row('morning','Good morning',tm('morning'))}${row('water','Water reminders',`<div class="row" style="flex-wrap:wrap">${P.water.t.map((x,i)=>tm('water',i)).join('')}</div><span class="sm mut">Only if you're under target</span>`)}
+ else if(!on)body='<p class="sm mut">Gentle reminders for the morning weigh-in, workouts, Saturday check-in and Sunday planning. Reminders skip themselves when you\'ve already done the thing.</p><button class="pri" style="width:100%" data-go="non">Turn on notifications</button>';
+ else body=`${row('morning','Good morning',tm('morning'))}
  ${row('workout','Workout reminder',`${tm('workout')}<div class="dw" style="max-width:300px">${[1,2,3,4,5,6,0].map(d=>`<button class="${P.workout.days.includes(d)?'on':''}" data-nday="${d}">${'SMTWTFS'[d]}</button>`).join('')}</div><span class="sm mut">Skipped once you've trained that day</span>`)}
- ${row('evening','Good evening',tm('evening'))}${row('checkin','Saturday check-in',tm('checkin'))}${row('habits','Daily habits left',tm('habits'))}
+ ${row('evening','Sunday planning',tm('evening'))}${row('checkin','Saturday check-in',tm('checkin'))}
  <div class="row" style="margin-top:10px"><button class="sec" style="flex:1" data-go="ntest">Send a test</button><button class="ghost" style="flex:1" data-go="noff">${armed==='noff'?'Tap again':'Turn off'}</button></div>`;
  return `<div class="card"><div class="row sb"><h3>Notifications</h3><span class="sm mut">${on?'On':'Off'}</span></div>${body}</div>`}
 
@@ -855,11 +828,7 @@ function cele(key,o){const t=today();if(!S.cele||S.cele.d!==t)S.cele={d:t,k:[]};
  if(o.title){celeQ.push(o);showCele()}else{confetti(false);toast(o.msg)}}
 function checkGoals(){const t=today();if(view==='gm'&&gmSteps[gmI]!=='done'&&!celeOpen){}
  if(steps(t)>=G.steps)cele('steps',{msg:`Step goal hit: ${steps(t).toLocaleString()} steps`});
- if(pr(t)>=G.p)cele('protein',{msg:'Protein target hit'});
- if(fbr(t)>=G.fib)cele('fibre',{msg:'Fibre target hit'});
- if((+S.water[t]||0)>=G.water)cele('water',{msg:'Water target hit'});
- const all=[...(S.routine||[]),...(S.habits||[]),...(S.eroutine||[])].filter(r=>sched(r,t));
- if(all.length&&all.every(r=>hDone(r,t)))cele('habits',{msg:'Every habit done today'});
+ const all=[];
  const todayS=S.sessions.filter(x=>x.date===t);
  todayS.forEach(x=>cele('wk'+x.id,{msg:`${D[x.type].name} done`}));
  if(todayS.length&&week(0).length>=3)cele('week3',{big:'3/3',title:'Workout week complete',sub:'All three workouts done this week. That is the hard part.'});
@@ -895,11 +864,11 @@ document.addEventListener('input',ev=>{const x=ev.target;if(!rdraft||!x.dataset)
  if(D0.remc!=null&&rdraft[D0.remc]&&x.value.trim()){rdraft[D0.remc].e=[...x.value.trim()].slice(0,2).join('');const btn=document.querySelector(`[data-ropen="${D0.remc}"].hem`);if(btn)btn.textContent=rdraft[D0.remc].e}});
 document.addEventListener('input',ev=>{const f=ev.target.form;if(!f||f.id!=='mF')return;const m={waist:f.elements.waist.value,hips:f.elements.hips.value,neck:f.elements.neck.value},ht=+f.elements.ht.value,old=G.height;G.height=ht||old;const v=bfp(m);G.height=old;const o=$('bfOut');if(o){o.textContent=v!=null?v+'%':'–';$('bfHint').textContent=v!=null?'Saved with the check-in':'Fill in neck, waist, hips and height'}});
 let lastView=null;
-function render(){if(view===lastView)app.classList.remove('enter','slow');header();if(view!=='work')lastStep=-1;document.body.classList.toggle('focus',view==='gm');if(view!=='routine'&&view!=='gm')rdraft=null;if(view!=='plan'&&view!=='gm')planDraft=null;
+function render(){if(['food','add','habits','routine','coffee'].includes(view))view='home';if(view===lastView)app.classList.remove('enter','slow');header();if(view!=='work')lastStep=-1;document.body.classList.toggle('focus',view==='gm');if(view!=='routine'&&view!=='gm')rdraft=null;if(view!=='plan'&&view!=='gm')planDraft=null;
  if(view==='gm')gm();else if(view==='routine')routine();else if(view==='food')food();else if(view==='habits')habits();else if(view==='add')addView();else if(view==='work'&&S.active)work();else if(view==='hist')hist();else if(view==='prog')prog();else if(view==='meas')meas();else if(view==='plan')planView();else{view='home';home()}
  if(view!==lastView){app.classList.remove('enter','slow');if(view!=='work'&&view!=='gm'){void app.offsetWidth;app.classList.add('enter');if(slowIn)app.classList.add('slow')}lastView=view}slowIn=false}
 const fmtL=v=>v>=1000?(v/1000).toFixed(2).replace(/\.?0+$/,'')+' L':v+' ml';
-const isEve=()=>new Date().getHours()>=18;
+const isEve=()=>new Date().getDay()===0&&new Date().getHours()>=18;
 const geDue=()=>!S.active&&isEve()&&S.ge!==today()&&view!=='work'&&view!=='gm';
 const gmDue=()=>!S.active&&!isEve()&&S.gm!==today()&&view!=='work'&&view!=='gm';
 function autoCk(){if(geDue()){gmStart('e');return}if(gmDue()){gmStart('m');return}if(!S.active&&ckDue()&&S.ckAuto!==today()&&view==='home'){S.ckAuto=today();save();view='meas';render();scrollTo(0,0)}}
@@ -913,9 +882,7 @@ $('scanX').onclick=stopScan;$('bcF').onsubmit=e=>{e.preventDefault();const c=$('
 let toT;function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';t.classList.remove('pop');void t.offsetWidth;t.classList.add('pop');clearTimeout(toT);toT=setTimeout(()=>t.style.display='none',2400)}
 
 $('nHome').onclick=()=>{view=S.active?'work':'home';sel=today();armed=null;render();scrollTo(0,0)};
-$('nFood').onclick=()=>{view='food';armed=null;render();scrollTo(0,0)};
 $('nProg').onclick=()=>{view='prog';armed=null;render();scrollTo(0,0)};
-$('nHab').onclick=()=>{view='habits';armed=null;render();scrollTo(0,0)};
 
 app.addEventListener('scroll',ev=>{const w=ev.target;if(!w.classList||!w.classList.contains('swipe'))return;const i=Math.round(w.scrollLeft/w.clientWidth),d=$(w.dataset.dots);if(d)[...d.children].forEach((x,j)=>x.classList.toggle('on',j===i))},true);
 app.addEventListener('input',ev=>{const x=ev.target;
@@ -941,7 +908,7 @@ app.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target;
   S.myfoods.unshift(fd);save();pickFood(fd);return}
  if(f.id==='rAdd'){const v=$('rNew').value.trim();if(v){rOpen=rdraft.length;rdraft.push({id:(rKind==='e'?'e':rKind==='a'?'h':'')+Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:v,days:[0,1,2,3,4,5,6],since:today()});render();$('rNew').focus()}return}
  if(f.id==='mF'){const wk=range(ckOff()),pv=f.querySelector('input[name=pil]:checked');if(!pv){toast('Pick how many pilates classes first');return}S.pil[wk[0]]=+pv.value;const o={};for(const[k]of MEAS){const v=f.elements[k].value;if(v!=='')o[k]=+v}{const hv=+f.elements.ht.value;if(hv>=100&&hv<=230)G.height=hv}if(Object.keys(o).length)S.meas[wk[5]]=o;else delete S.meas[wk[5]];save();if(view==='gm'){gmGo(gmI+1);toast('Check-in saved');return}view='prog';render();scrollTo(0,0);toast(`Check-in saved: ${S.pil[wk[0]]} pilates this week`)}
- if(f.id==='gF'){for(const k of['steps','kcal','p','fib','water','w']){const v=+f.elements[k].value;if(v>0)G[k]=v}save();render();toast('Targets saved')}});
+ if(f.id==='gF'){for(const k of['steps','w']){const v=+f.elements[k].value;if(v>0)G[k]=v}save();render();toast('Targets saved')}});
 app.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b||(b.form&&b.type==='submit'))return;const g=b.dataset.go;
  if(b.dataset.start){start(b.dataset.start,b.dataset.quick);return}
@@ -1038,7 +1005,7 @@ app.addEventListener('click',ev=>{
  if(g==='load'){try{const o=JSON.parse($('bk').value);if(!Array.isArray(o.sessions))throw 0;Object.assign(S,{sessions:o.sessions,steps:o.steps||{},levels:o.levels||{},days:o.days||{},meas:o.meas||{},oura:o.oura||S.oura,ouraWorker:o.ouraWorker||S.ouraWorker,pil:o.pil||{},food:o.food||S.food,myfoods:o.myfoods||S.myfoods,routine:o.routine||S.routine,eroutine:o.eroutine||S.eroutine,rlog:o.rlog||S.rlog,water:o.water||S.water,habits:o.habits||S.habits,hlog:o.hlog||S.hlog,plan:o.plan||S.plan});Object.assign(G,o.goals||{});save();render();toast('Backup restored')}catch(e){toast('That backup text did not work')}}
 });
 function deepLink(){const h=location.hash,m=h.match(/^#start-(push|pull|legs)$/);if(!m&&h!=='#food'&&h!=='#habits')return false;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
- if(m){if(S.active){view='work';render()}else start(m[1])}else if(h==='#habits'){view='habits';render();scrollTo(0,0)}else{sel=today();view='food';render();scrollTo(0,0)}return true}
+ if(m){if(S.active){view='work';render()}else start(m[1])}else{view='home';render();scrollTo(0,0)}return true}
 window.addEventListener('hashchange',()=>deepLink());
 async function checkTicks(){if(!ouraBase()||!nid())return;try{const r=await fetch(ouraBase()+'/ticks?id='+nid(),{cache:'no-store'});const v=await r.json();if(!v.t||!v.t.length)return;
  v.t.forEach(x=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(x.d||''))return;const all=[...(S.routine||[]),...(S.habits||[]),...(S.eroutine||[])],h=all.find(r=>r.id===x.h);if(!h)return;
@@ -1046,7 +1013,7 @@ async function checkTicks(){if(!ouraBase()||!nid())return;try{const r=await fetc
   else{const L=S.rlog[x.d]=S.rlog[x.d]||[],i=L.indexOf(h.id);if(x.v&&i<0)L.push(h.id);if(!x.v&&i>=0)L.splice(i,1)}});
  save();render()}catch(e){}}
 async function checkIntent(){if(!ouraBase()||!S.notif||!S.notif.id)return;try{const r=await fetch(ouraBase()+'/intent?id='+S.notif.id,{cache:'no-store'});const v=await r.json();if(!v.a)return;
- const m=v.a.match(/^start-(push|pull|legs)$/);if(m){if(S.active){view='work';render()}else start(m[1])}else if(v.a==='food'){sel=today();view='food';render();scrollTo(0,0)}else{view=S.active?'work':'home';render()}}catch(e){}}
+ const m=v.a.match(/^start-(push|pull|legs)$/);if(m){if(S.active){view='work';render()}else start(m[1])}else{view=S.active?'work':'home';render()}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkTicks();checkIntent()}});
 if(!deepLink()){if(geDue())gmStart('e');else if(gmDue())gmStart('m');else{render();autoCk()}}
 checkTicks();checkIntent();
