@@ -319,7 +319,7 @@ struct MetricWidgetView: View {
 
 func bgColor(_ metric: Metric) -> Color {
     switch metric {
-    case .steps: return .oghStepsBlue
+    case .steps: return .oghPink
     case .calories: return .white
     case .protein: return .oghPink
     case .fibre: return .oghMint
